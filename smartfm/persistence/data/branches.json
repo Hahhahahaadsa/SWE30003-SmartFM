@@ -1,0 +1,47 @@
+[
+  {
+    "id": "BRN-0001",
+    "name": "Ho Chi Minh City Head Office",
+    "address": {
+      "street": "142 Nguyen Thi Minh Khai",
+      "ward": "Ward 6",
+      "district": "District 3",
+      "city": "Ho Chi Minh City",
+      "province": "Ho Chi Minh City",
+      "postcode": "700000",
+      "country": "Vietnam"
+    },
+    "phone": "+84 28 3930 1111",
+    "is_head_office": true
+  },
+  {
+    "id": "BRN-0002",
+    "name": "Hanoi Branch",
+    "address": {
+      "street": "88 Tran Duy Hung",
+      "ward": "Trung Hoa",
+      "district": "Cau Giay",
+      "city": "Hanoi",
+      "province": "Hanoi",
+      "postcode": "100000",
+      "country": "Vietnam"
+    },
+    "phone": "+84 24 3556 2222",
+    "is_head_office": false
+  },
+  {
+    "id": "BRN-0003",
+    "name": "Da Nang Branch",
+    "address": {
+      "street": "215 Nguyen Van Linh",
+      "ward": "Vinh Trung",
+      "district": "Thanh Khe",
+      "city": "Da Nang",
+      "province": "Da Nang",
+      "postcode": "550000",
+      "country": "Vietnam"
+    },
+    "phone": "+84 236 3654 333",
+    "is_head_office": false
+  }
+]

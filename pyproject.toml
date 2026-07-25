@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "smartfm"
+version = "0.1.0"
+description = "Smart Fleet Management System (SmartFM) for ABC-Trans Logistics — SWE30003 Assignment 3"
+requires-python = ">=3.11"
+dependencies = ["Flask>=3.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "black>=24.0", "flake8>=7.0"]
+
+[tool.setuptools.packages.find]
+include = ["smartfm*"]
+
+[tool.black]
+line-length = 100
+target-version = ["py311"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-v"

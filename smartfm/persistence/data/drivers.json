@@ -1,0 +1,58 @@
+[
+  {
+    "id": "DRV-0001",
+    "full_name": "Bui Thanh Tung",
+    "licence_number": "B2-79012345",
+    "branch_id": "BRN-0001",
+    "phone": "+84 903 111 222",
+    "status": "available"
+  },
+  {
+    "id": "DRV-0002",
+    "full_name": "Nguyen Huu Phuoc",
+    "licence_number": "C-79098765",
+    "branch_id": "BRN-0001",
+    "phone": "+84 903 333 444",
+    "status": "available"
+  },
+  {
+    "id": "DRV-0003",
+    "full_name": "Tran Van Loi",
+    "licence_number": "FC-79055512",
+    "branch_id": "BRN-0001",
+    "phone": "+84 903 555 666",
+    "status": "available"
+  },
+  {
+    "id": "DRV-0004",
+    "full_name": "Do Minh Quan",
+    "licence_number": "C-79077788",
+    "branch_id": "BRN-0001",
+    "phone": "+84 903 777 888",
+    "status": "off_duty"
+  },
+  {
+    "id": "DRV-0005",
+    "full_name": "Pham Van Hai",
+    "licence_number": "C-01123456",
+    "branch_id": "BRN-0002",
+    "phone": "+84 912 111 333",
+    "status": "available"
+  },
+  {
+    "id": "DRV-0006",
+    "full_name": "Le Thi Mai",
+    "licence_number": "B2-01198877",
+    "branch_id": "BRN-0002",
+    "phone": "+84 912 444 555",
+    "status": "available"
+  },
+  {
+    "id": "DRV-0007",
+    "full_name": "Vo Ngoc Son",
+    "licence_number": "C-43112233",
+    "branch_id": "BRN-0003",
+    "phone": "+84 905 666 777",
+    "status": "available"
+  }
+]

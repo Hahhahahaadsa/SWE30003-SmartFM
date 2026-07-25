@@ -1,0 +1,19 @@
+{# Error page. Rendered by the handlers in smartfm/app.py for the whole DomainError hierarchy.
+
+   Shows the domain message when there is one -- those are written to be read by users -- and a
+   generic line otherwise, so an unexpected failure never leaks internals to the screen. #}
+{% extends "base.html" %}
+
+{% block title %}Something went wrong{% endblock %}
+
+{% block content %}
+<section class="card card-narrow">
+  <h1>Sorry, that did not work</h1>
+
+  <p class="form-error" role="alert">
+    {% if error %}{{ error.message }}{% else %}{{ message }}{% endif %}
+  </p>
+
+  <p><a class="btn" href="{{ url_for('main.home') }}">Back to dashboard</a></p>
+</section>
+{% endblock %}

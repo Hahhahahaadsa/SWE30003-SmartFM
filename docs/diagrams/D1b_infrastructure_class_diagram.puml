@@ -1,0 +1,318 @@
+@startuml D1b_infrastructure_class_diagram
+' SmartFM - Detailed Class Diagram, Part B: Control, Persistence and Presentation
+' Companion to D1a (domain). Split so both print legibly.
+
+title SmartFM - Detailed Class Diagram (B) : Control, Persistence, Presentation
+
+skinparam linetype ortho
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #34495E
+  ArrowColor #34495E
+}
+skinparam classBackgroundColor<<singleton>> #E8F0FA
+skinparam classBackgroundColor<<abstract>> #EDE3F5
+skinparam classBackgroundColor<<repository>> #FDF3D8
+skinparam classBackgroundColor<<blueprint>> #EAF3EA
+
+' ===================================================================
+' Composition root
+' ===================================================================
+
+class SmartFMSystem <<singleton>> {
+  - {static} _instance : SmartFMSystem
+  - _store_dir : Path
+  - _seed_dir : Path
+  - _id_generator : IdGenerator
+  + seed_loader : SeedLoader
+  + branches : Repository<Branch>
+  + users : Repository<UserAccount>
+  + vehicles : Repository<Vehicle>
+  + drivers : Repository<Driver>
+  + customers : Repository<Customer>
+  + quotations : Repository<Quotation>
+  + orders : Repository<Order>
+  + invoices : Repository<Invoice>
+  + payments : Repository<Payment>
+  + assignments : Repository<VehicleAssignment>
+  + shipments : Repository<Shipment>
+  + order_controller : OrderController
+  + assignment_controller : AssignmentController
+  + payment_controller : PaymentController
+  + reporting_controller : ReportingController
+  --
+  + {static} initialise(store_dir, seed_dir) : SmartFMSystem
+  + {static} instance() : SmartFMSystem
+  + {static} reset() : void
+  - _repository(filename, entity_cls) : JsonRepository
+  + authenticate(username, password) : UserAccount
+  + reset_data() : void
+}
+note right of SmartFMSystem
+  **CHANGED from A2.** Role widened from
+  *router* to *wirer*: it now constructs every
+  repository and injects them into the
+  controllers. The only place a concrete
+  JsonRepository is named (Creator, GRASP).
+
+  **Moved out:** request routing is now Flask's
+  URL map; session persistence is SessionManager.
+end note
+
+' ===================================================================
+' Application services - A2's control layer, preserved
+' ===================================================================
+
+package "Application Services" {
+
+  class OrderController {
+    - _system : SmartFMSystem
+    --
+    + request_quotation(customer_id, cargo) : Quotation
+    + find_or_create_customer(...) : Customer
+    + place_order(...) : Order
+    + confirm_order(order_id) : Invoice
+    + update_order_cargo(order_id, cargo) : Order
+    + cancel_order(order_id) : Order
+    + get_order(order_id) : Order
+    + list_orders(branch_id) : list<Order>
+    + list_confirmed_unassigned(branch_id) : list<Order>
+  }
+
+  class AssignmentController {
+    - _system : SmartFMSystem
+    --
+    + find_available_vehicles(branch_id, order_id) : list<Vehicle>
+    + find_available_drivers(branch_id) : list<Driver>
+    + create_assignment(order_id, vehicle_id, driver_id, user_id) : VehicleAssignment
+    + approve_assignment(assignment_id, approver_id, schedule) : Shipment
+    + reject_assignment(assignment_id, approver_id, reason) : VehicleAssignment
+    + record_tracking_update(shipment_id, status, location, remarks) : TrackingUpdate
+    + list_pending_approvals(branch_id) : list<VehicleAssignment>
+    + get_shipment_for_order(order_id) : Shipment
+    + list_shipments(branch_id) : list<Shipment>
+  }
+
+  class PaymentController {
+    - _system : SmartFMSystem
+    --
+    + create_payment_method(method_type, details) : PaymentMethod
+    + process_payment(invoice_id, amount, method_type, details) : Payment
+    + get_invoice(invoice_id) : Invoice
+    + list_outstanding_invoices(customer_id) : list<Invoice>
+    + list_payments_for_invoice(invoice_id) : list<Payment>
+    + get_receipt(payment_id) : Receipt
+  }
+  note bottom of PaymentController
+    **NON-CHANGE.** Still the single
+    creation point for concrete payment
+    methods - the **Factory Method**
+    A2 justified.
+  end note
+
+  class ReportingController {
+    - _system : SmartFMSystem
+    --
+    + shipment_report(start, end, branch_id) : Report
+    + resource_utilisation_report(start, end, branch_id) : Report
+    + financial_report(start, end, branch_id) : Report
+    + dashboard_summary(branch_id) : dict
+  }
+}
+
+' ===================================================================
+' Persistence
+' ===================================================================
+
+package "Persistence" {
+
+  abstract class "Repository<T>" as Repository <<abstract>> {
+    + {abstract} add(entity : T) : T
+    + {abstract} get(entity_id) : T
+    + {abstract} update(entity : T) : T
+    + {abstract} delete(entity_id) : void
+    + {abstract} list_all() : list<T>
+    + {abstract} entity_name : str <<get>>
+    --
+    + get_or_raise(entity_id) : T
+    + find(predicate) : list<T>
+    + find_one(predicate) : T
+    + count() : int
+  }
+  note right of Repository
+    **NEW.** A2 discarded "Database" as
+    out of scope. The domain now owns
+    this interface and infrastructure
+    implements it - Dependency Inversion,
+    so storage is replaceable (DD-02).
+  end note
+
+  class "JsonRepository<T>" as JsonRepository <<repository>> {
+    - _file_path : Path
+    - _entity_cls : type
+    - _id_generator : IdGenerator
+    - _lock : RLock
+    - _records : dict<str, T>
+    --
+    + next_id() : str
+    + save(entity : T) : T
+    + reload() : void
+    - _load() : void
+    - _save() : void
+    - _write_json(rows) : void
+  }
+
+  class SeedLoader {
+    - _seed_dir : Path
+    - _store_dir : Path
+    --
+    + ensure_store(overwrite) : list<str>
+    + reset() : list<str>
+  }
+}
+
+' ===================================================================
+' Cross-cutting core
+' ===================================================================
+
+package "Core (cross-cutting)" {
+
+  class Validator {
+    + {static} required_text(value, field, max_length) : str
+    + {static} optional_text(value, field, max_length) : str
+    + {static} number(value, field) : float
+    + {static} positive_number(value, field) : float
+    + {static} non_negative_number(value, field) : float
+    + {static} positive_int(value, field) : int
+    + {static} boolean(value) : bool
+    + {static} email(value, field) : str
+    + {static} enum_member(value, enum_cls, field) : Enum
+    + {static} iso_date(value, field) : date
+    + {static} iso_datetime(value, field) : datetime
+  }
+
+  class DomainError <<abstract>> {
+    + {static} status_code : int = 400
+    + message : str
+    + field : str
+  }
+  class ValidationError { + status_code = 400 }
+  class NotFoundError { + status_code = 404 }
+  class ConflictError { + status_code = 409 }
+  class AuthenticationError { + status_code = 401 }
+  class AuthorizationError { + status_code = 403 }
+
+  class IdGenerator {
+    - _counters : dict<str, int>
+    - _lock : Lock
+    --
+    + next_id(prefix) : str
+    + observe(existing_id) : void
+    + reset() : void
+  }
+
+  class SessionManager {
+    + {static} log_in(user_id) : void
+    + {static} log_out() : void
+    + {static} current_user_id() : str
+    + {static} is_authenticated() : bool
+    + {static} require_user_id() : str
+  }
+
+  interface Serializable <<interface>> {
+    + to_dict() : dict
+    + from_dict(data) : object
+  }
+}
+
+' ===================================================================
+' Presentation
+' ===================================================================
+
+package "Presentation" {
+  class auth_routes <<blueprint>> {
+    + login() : Response
+    + logout() : Response
+  }
+  class main_routes <<blueprint>> {
+    + home() : Response
+  }
+  class order_routes <<blueprint>>
+  class assignment_routes <<blueprint>>
+  class payment_routes <<blueprint>>
+  class reporting_routes <<blueprint>>
+
+  class "create_app()" as create_app {
+    + create_app(config_name, data_dir) : Flask
+    - _register_blueprints(app) : void
+    - _register_error_handlers(app) : void
+    - _register_template_context(app) : void
+    - _register_cli_commands(app) : void
+  }
+}
+
+' ===================================================================
+' Relationships
+' ===================================================================
+
+DomainError <|-- ValidationError
+DomainError <|-- NotFoundError
+DomainError <|-- ConflictError
+DomainError <|-- AuthenticationError
+DomainError <|-- AuthorizationError
+
+Repository <|.. JsonRepository : implements
+Repository ..> Serializable : << constrained to >>
+
+SmartFMSystem "1" *-- "11" JsonRepository : > owns
+SmartFMSystem "1" *-- "1" SeedLoader : > owns
+SmartFMSystem "1" *-- "1" IdGenerator : > owns
+SmartFMSystem "1" *-- "1" OrderController : > owns
+SmartFMSystem "1" *-- "1" AssignmentController : > owns
+SmartFMSystem "1" *-- "1" PaymentController : > owns
+SmartFMSystem "1" *-- "1" ReportingController : > owns
+
+OrderController --> Repository : << via abstraction >>
+AssignmentController --> Repository : << via abstraction >>
+PaymentController --> Repository : << via abstraction >>
+ReportingController --> Repository : << via abstraction >>
+
+JsonRepository "1" --> "1" IdGenerator : > allocates via
+
+create_app ..> SmartFMSystem : << initialises >>
+create_app ..> auth_routes : << registers >>
+create_app ..> main_routes : << registers >>
+create_app ..> order_routes : << registers >>
+create_app ..> assignment_routes : << registers >>
+create_app ..> payment_routes : << registers >>
+create_app ..> reporting_routes : << registers >>
+
+auth_routes ..> SmartFMSystem : << authenticates via >>
+auth_routes ..> SessionManager
+main_routes ..> ReportingController
+order_routes ..> OrderController
+assignment_routes ..> AssignmentController
+payment_routes ..> PaymentController
+reporting_routes ..> ReportingController
+
+order_routes ..> Validator
+assignment_routes ..> Validator
+payment_routes ..> Validator
+reporting_routes ..> Validator
+
+legend right
+  |= Notation |= Meaning |
+  | <<singleton>> | One instance, created at start-up |
+  | <<repository>> | Concrete storage implementation |
+  | <<blueprint>> | Flask route module (one per business area) |
+  | Dashed realisation | implements the abstraction |
+  | Filled diamond | Composition - owned and constructed by the whole |
+  ---
+  **Constraint CN3:** only SmartFMSystem names
+  JsonRepository. Every controller depends on
+  Repository<T>. Checked by test_architecture.py.
+endlegend
+
+@enduml

@@ -1,0 +1,58 @@
+[
+  {
+    "id": "USR-0001",
+    "username": "admin",
+    "full_name": "Tran Quoc Anh",
+    "role": "administrator",
+    "branch_id": "BRN-0001",
+    "password": "admin123"
+  },
+  {
+    "id": "USR-0002",
+    "username": "hcm.staff",
+    "full_name": "Nguyen Thi Lan",
+    "role": "branch_staff",
+    "branch_id": "BRN-0001",
+    "password": "staff123"
+  },
+  {
+    "id": "USR-0003",
+    "username": "hcm.fleet",
+    "full_name": "Le Van Duc",
+    "role": "fleet_manager",
+    "branch_id": "BRN-0001",
+    "password": "fleet123"
+  },
+  {
+    "id": "USR-0004",
+    "username": "hcm.manager",
+    "full_name": "Pham Minh Chau",
+    "role": "branch_manager",
+    "branch_id": "BRN-0001",
+    "password": "manager123"
+  },
+  {
+    "id": "USR-0005",
+    "username": "hn.staff",
+    "full_name": "Hoang Van Nam",
+    "role": "branch_staff",
+    "branch_id": "BRN-0002",
+    "password": "staff123"
+  },
+  {
+    "id": "USR-0006",
+    "username": "hn.manager",
+    "full_name": "Vu Thi Hong",
+    "role": "branch_manager",
+    "branch_id": "BRN-0002",
+    "password": "manager123"
+  },
+  {
+    "id": "USR-0007",
+    "username": "head.office",
+    "full_name": "Dang Quang Huy",
+    "role": "head_office_manager",
+    "branch_id": "BRN-0001",
+    "password": "head123"
+  }
+]

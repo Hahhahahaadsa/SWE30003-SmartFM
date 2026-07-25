@@ -1,0 +1,14 @@
+[
+  {
+    "id": "ASG-0001",
+    "order_id": "ORD-0003",
+    "vehicle_id": "VEH-0004",
+    "driver_id": "DRV-0003",
+    "requested_by_user_id": "USR-0002",
+    "requested_at": "2026-07-16T09:00:00",
+    "status": "approved",
+    "approved_by_user_id": "USR-0004",
+    "decided_at": "2026-07-16T09:25:00",
+    "rejection_reason": ""
+  }
+]

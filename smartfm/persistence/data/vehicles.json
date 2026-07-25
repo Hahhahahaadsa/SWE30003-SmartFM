@@ -1,0 +1,114 @@
+[
+  {
+    "id": "VEH-0001",
+    "registration_number": "51C-123.45",
+    "branch_id": "BRN-0001",
+    "vehicle_type": {
+      "code": "VAN",
+      "name": "Delivery Van",
+      "max_payload_kg": 1000,
+      "max_volume_m3": 6,
+      "refrigerated": false,
+      "base_rate_vnd": 450000
+    },
+    "status": "available"
+  },
+  {
+    "id": "VEH-0002",
+    "registration_number": "51C-678.90",
+    "branch_id": "BRN-0001",
+    "vehicle_type": {
+      "code": "TRUCK_S",
+      "name": "Small Truck",
+      "max_payload_kg": 3500,
+      "max_volume_m3": 18,
+      "refrigerated": false,
+      "base_rate_vnd": 900000
+    },
+    "status": "available"
+  },
+  {
+    "id": "VEH-0003",
+    "registration_number": "51D-222.11",
+    "branch_id": "BRN-0001",
+    "vehicle_type": {
+      "code": "TRUCK_M",
+      "name": "Medium Truck",
+      "max_payload_kg": 8000,
+      "max_volume_m3": 40,
+      "refrigerated": false,
+      "base_rate_vnd": 1600000
+    },
+    "status": "available"
+  },
+  {
+    "id": "VEH-0004",
+    "registration_number": "51E-777.88",
+    "branch_id": "BRN-0001",
+    "vehicle_type": {
+      "code": "REEFER",
+      "name": "Refrigerated Truck",
+      "max_payload_kg": 6000,
+      "max_volume_m3": 32,
+      "refrigerated": true,
+      "base_rate_vnd": 2400000
+    },
+    "status": "available"
+  },
+  {
+    "id": "VEH-0005",
+    "registration_number": "51F-909.09",
+    "branch_id": "BRN-0001",
+    "vehicle_type": {
+      "code": "TRUCK_L",
+      "name": "Large Truck",
+      "max_payload_kg": 15000,
+      "max_volume_m3": 70,
+      "refrigerated": false,
+      "base_rate_vnd": 2800000
+    },
+    "status": "maintenance"
+  },
+  {
+    "id": "VEH-0006",
+    "registration_number": "29C-456.78",
+    "branch_id": "BRN-0002",
+    "vehicle_type": {
+      "code": "TRUCK_S",
+      "name": "Small Truck",
+      "max_payload_kg": 3500,
+      "max_volume_m3": 18,
+      "refrigerated": false,
+      "base_rate_vnd": 900000
+    },
+    "status": "available"
+  },
+  {
+    "id": "VEH-0007",
+    "registration_number": "29D-333.44",
+    "branch_id": "BRN-0002",
+    "vehicle_type": {
+      "code": "REEFER",
+      "name": "Refrigerated Truck",
+      "max_payload_kg": 6000,
+      "max_volume_m3": 32,
+      "refrigerated": true,
+      "base_rate_vnd": 2400000
+    },
+    "status": "available"
+  },
+  {
+    "id": "VEH-0008",
+    "registration_number": "43C-555.66",
+    "branch_id": "BRN-0003",
+    "vehicle_type": {
+      "code": "VAN",
+      "name": "Delivery Van",
+      "max_payload_kg": 1000,
+      "max_volume_m3": 6,
+      "refrigerated": false,
+      "base_rate_vnd": 450000
+    },
+    "status": "available"
+  }
+]

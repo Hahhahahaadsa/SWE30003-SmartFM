@@ -1,0 +1,38 @@
+# SmartFM code ownership — enforces the shared-kernel review gate.
+#
+# Rationale: IMPLEMENTATION_PLAN.md §9 keeps parallel work safe by giving each member their own
+# files. This file encodes that, amended by docs/DECISIONS.md DD-06, which moved the A/B seam from
+# "inside the entity files" to "entities vs controllers".
+#
+# Replace the placeholder handles with real GitHub usernames before enabling branch protection.
+
+# Default: architect reviews anything not claimed below.
+*                                   @member-a
+
+# --- Shared kernel: Member A only ------------------------------------------------
+/smartfm/domain/                    @member-a
+/smartfm/core/                      @member-a
+/smartfm/persistence/               @member-a
+/smartfm/services/smartfm_system.py @member-a
+/smartfm/app.py                     @member-a
+/smartfm/config.py                  @member-a
+/wsgi.py                            @member-a
+/pyproject.toml                     @member-a
+/setup.cfg                          @member-a
+
+# --- Member B: Order (BA1) and Assignment (BA2) vertical slices ------------------
+/smartfm/services/order_controller.py        @member-b
+/smartfm/services/assignment_controller.py   @member-b
+/smartfm/api/order_routes.py                 @member-b
+/smartfm/api/assignment_routes.py            @member-b
+/smartfm/web/templates/order/                @member-b
+/smartfm/web/templates/assignment/           @member-b
+
+# --- Member C: seed data, UI shell, reporting UI ---------------------------------
+/smartfm/persistence/data/          @member-c
+/smartfm/web/static/                @member-c
+/smartfm/web/templates/base.html    @member-c @member-a
+/smartfm/web/templates/home.html    @member-c
+/smartfm/web/templates/auth/        @member-c
+/smartfm/api/reporting_routes.py    @member-c @member-a
+/smartfm/web/templates/reporting/   @member-c

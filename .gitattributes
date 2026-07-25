@@ -1,0 +1,12 @@
+# Normalise line endings so three developers on different machines do not produce
+# whole-file diffs. Without this, a Windows checkout re-writes every line and every
+# merge becomes a conflict.
+
+* text=auto eol=lf
+
+# Binary — never touch these.
+*.png binary
+*.jpg binary
+*.pdf binary
+*.doc binary
+*.docx binary

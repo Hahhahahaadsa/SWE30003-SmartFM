@@ -1,0 +1,50 @@
+[
+  {
+    "id": "CUS-0001",
+    "company_name": "Saigon Fresh Foods JSC",
+    "contact_name": "Nguyen Thanh Trung",
+    "email": "trung.nguyen@saigonfresh.vn",
+    "phone": "+84 28 3822 4455",
+    "address": {
+      "street": "27 Le Duan",
+      "ward": "Ben Nghe",
+      "district": "District 1",
+      "city": "Ho Chi Minh City",
+      "province": "Ho Chi Minh City",
+      "postcode": "700000",
+      "country": "Vietnam"
+    }
+  },
+  {
+    "id": "CUS-0002",
+    "company_name": "Hanoi Electronics Trading Co.",
+    "contact_name": "Dinh Thi Thu",
+    "email": "thu.dinh@hnelectronics.vn",
+    "phone": "+84 24 3719 8866",
+    "address": {
+      "street": "310 Ba Trieu",
+      "ward": "Le Dai Hanh",
+      "district": "Hai Ba Trung",
+      "city": "Hanoi",
+      "province": "Hanoi",
+      "postcode": "100000",
+      "country": "Vietnam"
+    }
+  },
+  {
+    "id": "CUS-0003",
+    "company_name": "Mekong Agri Export Ltd.",
+    "contact_name": "Truong Van Binh",
+    "email": "binh.truong@mekongagri.vn",
+    "phone": "+84 292 388 1122",
+    "address": {
+      "street": "5 Hoa Binh",
+      "ward": "An Cu",
+      "district": "Ninh Kieu",
+      "city": "Can Tho",
+      "province": "Can Tho",
+      "postcode": "900000",
+      "country": "Vietnam"
+    }
+  }
+]

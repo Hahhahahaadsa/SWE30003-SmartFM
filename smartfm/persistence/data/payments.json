@@ -1,0 +1,40 @@
+[
+  {
+    "id": "PAY-0001",
+    "invoice_id": "INV-0002",
+    "amount_vnd": 2000000.0,
+    "method_type": "cash",
+    "created_at": "2026-07-22T10:05:00",
+    "status": "completed",
+    "reference": "CASH-PAY-0001",
+    "message": "Cash payment of 2,000,000 VND received by Hoang Van Nam.",
+    "receipt": {
+      "receipt_id": "RCP-0001",
+      "payment_id": "PAY-0001",
+      "invoice_id": "INV-0002",
+      "amount_vnd": 2000000.0,
+      "method_label": "Cash",
+      "issued_at": "2026-07-22T10:05:00",
+      "message": "Cash payment of 2,000,000 VND received by Hoang Van Nam."
+    }
+  },
+  {
+    "id": "PAY-0002",
+    "invoice_id": "INV-0003",
+    "amount_vnd": 7700000.0,
+    "method_type": "card",
+    "created_at": "2026-07-17T11:30:00",
+    "status": "completed",
+    "reference": "CARD-PAY-0002",
+    "message": "Card payment of 7,700,000 VND simulated successfully (card ending 4471). No real transaction was performed.",
+    "receipt": {
+      "receipt_id": "RCP-0002",
+      "payment_id": "PAY-0002",
+      "invoice_id": "INV-0003",
+      "amount_vnd": 7700000.0,
+      "method_label": "Card",
+      "issued_at": "2026-07-17T11:30:00",
+      "message": "Card payment of 7,700,000 VND simulated successfully (card ending 4471). No real transaction was performed."
+    }
+  }
+]

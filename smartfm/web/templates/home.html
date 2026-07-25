@@ -1,0 +1,55 @@
+{# Dashboard. Owner: Member C (T10).
+
+   The area cards are commented out until each area's blueprint exists, so the page never links to a
+   route that has not been registered. Uncomment your card as part of your area's PR. #}
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<section class="card">
+  <h1>Welcome, {{ user.full_name }}</h1>
+  <p class="muted">
+    {{ user.role.label }}{% if branch %} · {{ branch.name }}{% endif %}
+  </p>
+</section>
+
+{% if summary %}
+  <section class="stat-row">
+    <div class="stat"><span class="stat-value">{{ summary.open_orders }}</span>
+      <span class="stat-label">Open orders</span></div>
+    <div class="stat"><span class="stat-value">{{ summary.pending_approvals }}</span>
+      <span class="stat-label">Pending approvals</span></div>
+    <div class="stat"><span class="stat-value">{{ summary.active_shipments }}</span>
+      <span class="stat-label">Active shipments</span></div>
+    <div class="stat"><span class="stat-value">
+        {{ "{:,.0f}".format(summary.outstanding_invoice_total) }} ₫</span>
+      <span class="stat-label">Outstanding</span></div>
+  </section>
+{% else %}
+  <section class="card card-notice">
+    <p><strong>Foundation build (M1).</strong> Dashboard figures appear once BA4 Reporting is
+      implemented (task T26).</p>
+  </section>
+{% endif %}
+
+<section class="area-grid">
+  {# --- AREA CARDS: APPEND ONLY, fixed order --------------------------------------
+  <a class="area-card" href="{{ url_for('order.list_orders') }}">
+    <h2>Orders &amp; Quotations</h2>
+    <p>Request a quotation, place and confirm shipment orders.</p></a>
+
+  <a class="area-card" href="{{ url_for('assignment.queue') }}">
+    <h2>Vehicle &amp; Driver Assignment</h2>
+    <p>Allocate resources, approve assignments, track shipments.</p></a>
+
+  <a class="area-card" href="{{ url_for('payment.list_invoices') }}">
+    <h2>Payments &amp; Invoicing</h2>
+    <p>Settle invoices by cash or card and issue receipts.</p></a>
+
+  <a class="area-card" href="{{ url_for('reporting.index') }}">
+    <h2>Reports &amp; Statistics</h2>
+    <p>Shipment, resource and financial reporting.</p></a>
+  --- END AREA CARDS ----------------------------------------------------------- #}
+</section>
+{% endblock %}

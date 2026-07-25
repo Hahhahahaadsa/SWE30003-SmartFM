@@ -1,0 +1,54 @@
+{# Sign-in page. Owner: Member C (T10) for styling; the form contract is Member A's (T7).
+
+   Note the validation pattern every area's forms should copy: `required` and `autocomplete` on the
+   inputs, the error rendered in a labelled region, and the submitted username preserved so a failed
+   attempt does not clear the form. Area VI of the marksheet scores input validation directly. #}
+{% extends "base.html" %}
+
+{% block title %}Sign in{% endblock %}
+
+{% block content %}
+<section class="card card-narrow">
+  <h1>Sign in to SmartFM</h1>
+
+  {% if error %}
+    <p class="form-error" role="alert">{{ error }}</p>
+  {% endif %}
+
+  <form method="post" action="{{ url_for('auth.login') }}" novalidate>
+    {% if next_path %}
+      <input type="hidden" name="next" value="{{ next_path }}">
+    {% endif %}
+
+    <div class="field">
+      <label for="username">Username <span class="required">*</span></label>
+      <input type="text" id="username" name="username" value="{{ username }}"
+             autocomplete="username" required autofocus>
+    </div>
+
+    <div class="field">
+      <label for="password">Password <span class="required">*</span></label>
+      <input type="password" id="password" name="password"
+             autocomplete="current-password" required>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Sign in</button>
+  </form>
+
+  {# Demonstration aid. Remove before any real deployment -- listing credentials on a login page is
+     only acceptable because this is coursework with a seeded dataset. #}
+  <details class="demo-hint">
+    <summary>Demonstration accounts</summary>
+    <table>
+      <thead><tr><th>Username</th><th>Password</th><th>Role</th></tr></thead>
+      <tbody>
+        <tr><td>hcm.staff</td><td>staff123</td><td>Branch Staff</td></tr>
+        <tr><td>hcm.fleet</td><td>fleet123</td><td>Fleet Manager</td></tr>
+        <tr><td>hcm.manager</td><td>manager123</td><td>Branch Manager</td></tr>
+        <tr><td>head.office</td><td>head123</td><td>Head Office Manager</td></tr>
+        <tr><td>admin</td><td>admin123</td><td>Administrator</td></tr>
+      </tbody>
+    </table>
+  </details>
+</section>
+{% endblock %}

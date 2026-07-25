@@ -1,0 +1,69 @@
+{# Base layout. Owner: Member C (T10) for styling; Member A owns the block contract below.
+
+   Every page extends this and fills `content`. Do not change the block names without telling the
+   team -- each area's templates depend on them (integration point IP4).
+
+   NAVIGATION IS APPEND-ONLY: each area adds one <li> to the marked region, in the fixed order.
+   See IMPLEMENTATION_PLAN.md §9.4. #}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}SmartFM{% endblock %} — SmartFM</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="{{ url_for('main.home') }}">
+      <strong>SmartFM</strong>
+      <span class="brand-sub">ABC-Trans Logistics</span>
+    </a>
+
+    {% if is_authenticated %}
+      <nav aria-label="Main navigation">
+        <ul class="nav">
+          <li><a href="{{ url_for('main.home') }}">Dashboard</a></li>
+          {# --- AREA NAVIGATION: APPEND ONLY, fixed order ------------------------------
+               Uncomment your area's line as part of your area's PR. Jinja comments do NOT nest,
+               so do not add a {#-style comment inside this block -- it would close it early and
+               expose the remaining lines as live template code.
+                 BA1 Order (B):      <li><a href="{{ url_for('order.list_orders') }}">Orders</a></li>
+                 BA2 Assignment (B): <li><a href="{{ url_for('assignment.queue') }}">Assignments</a></li>
+                 BA3 Payment (A):    <li><a href="{{ url_for('payment.list_invoices') }}">Payments</a></li>
+                 BA4 Reporting (C):  <li><a href="{{ url_for('reporting.index') }}">Reports</a></li>
+               --- END AREA NAVIGATION ------------------------------------------------ #}
+        </ul>
+      </nav>
+
+      <div class="session">
+        <span class="session-user">
+          {{ current_user.full_name }}
+          <span class="session-role">{{ current_user.role.label }}</span>
+        </span>
+        <form method="post" action="{{ url_for('auth.logout') }}">
+          <button type="submit" class="btn btn-link">Sign out</button>
+        </form>
+      </div>
+    {% endif %}
+  </header>
+
+  <main class="site-main">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <ul class="flashes" role="status">
+          {% for category, message in messages %}
+            <li class="flash flash-{{ category }}">{{ message }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <p>SmartFM — SWE30003 Assignment 3 · Swinsoft Consulting</p>
+  </footer>
+</body>
+</html>

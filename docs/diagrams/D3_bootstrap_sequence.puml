@@ -1,0 +1,162 @@
+@startuml D3_bootstrap_sequence
+' SmartFM - Bootstrap Sequence
+' The detailed-design realisation of the Assignment 2 bootstrap narrative.
+' Answers the specification's "dynamic aspects (bootstrap)" requirement directly.
+
+title SmartFM - Bootstrap Process (revised from Assignment 2)
+
+skinparam sequenceMessageAlign first
+skinparam shadowing false
+skinparam participant {
+  BackgroundColor #FFFFFF
+  BorderColor #34495E
+}
+
+actor "Operator" as Op
+participant "wsgi" as WSGI
+participant "create_app()" as App
+participant "Config" as Cfg
+participant "SmartFMSystem\n<<singleton>>" as Sys
+participant "SeedLoader" as Seed
+participant "IdGenerator" as Ids
+participant "JsonRepository<T>\n(x11)" as Repo
+participant "Controllers\n(x4)" as Ctrl
+participant "Flask" as Flask
+
+== Phase 1 : Application start-up ==
+
+Op -> WSGI : flask --app wsgi run
+activate WSGI
+WSGI -> App : create_app("development")
+activate App
+
+App -> Flask : ** create ** Flask(template_folder, static_folder)
+App -> Cfg : from_object(DevelopmentConfig)
+activate Cfg
+Cfg --> App : SECRET_KEY, DATA_DIR, SEED_DIR
+deactivate Cfg
+
+== Phase 2 : Composition root (A2 step: "entry point creates the Singleton") ==
+
+App -> Sys : initialise(store_dir, seed_dir)
+activate Sys
+Sys -> Ids : ** create **
+activate Ids
+deactivate Ids
+
+Sys -> Seed : ** create ** (seed_dir, store_dir)
+activate Seed
+Sys -> Seed : ensure_store()
+note right of Seed
+  **NEW in the detailed design (DD-07).**
+  Copies each missing file from the committed
+  seed into the git-ignored runtime store.
+  Existing files are left alone, so a restart
+  never discards work.
+end note
+Seed --> Sys : files written
+deactivate Seed
+
+== Phase 3 : Repositories (A2 step: "loads every Branch with its Vehicles, Drivers, ...") ==
+
+loop for each of the 11 aggregate roots
+  Sys -> Repo : ** create ** (path, entity_cls, id_generator)
+  activate Repo
+  Repo -> Repo : _load()
+  Repo -> Repo : entity_cls.from_dict(row)
+  note right of Repo
+    Entity rebuilds itself from the
+    dictionary (DD-02). The repository
+    knows the file format; the entity
+    knows its own fields.
+  end note
+  Repo -> Ids : observe(entity.id)
+  activate Ids
+  note right of Ids
+    Without this a restart would
+    re-issue ORD-0001 and overwrite
+    an existing order.
+  end note
+  deactivate Ids
+  Repo --> Sys : ready
+  deactivate Repo
+end
+
+note over Sys
+  **CHANGED from A2.** A2 had SmartFMSystem
+  load Branch objects each populated with their
+  Vehicles, Drivers and UserAccounts. Under DD-01
+  each aggregate loads independently from its own
+  file; a Branch no longer owns that graph.
+end note
+
+== Phase 4 : Controllers (A2 step: "creates the four controllers") ==
+
+Sys -> Ctrl : ** create ** OrderController(self)
+Sys -> Ctrl : ** create ** AssignmentController(self)
+Sys -> Ctrl : ** create ** PaymentController(self)
+Sys -> Ctrl : ** create ** ReportingController(self)
+activate Ctrl
+note right of Ctrl
+  **CHANGED from A2.** Controllers now receive
+  the composition root by constructor injection
+  and reach their aggregates through repositories,
+  rather than assuming in-memory objects.
+end note
+Ctrl --> Sys : wired
+deactivate Ctrl
+
+Sys --> App : system ready
+deactivate Sys
+
+== Phase 5 : Presentation wiring ==
+
+App -> Flask : register_blueprint(auth_routes)
+App -> Flask : register_blueprint(main_routes)
+App -> Flask : register_blueprint(order_routes)     [BA1]
+App -> Flask : register_blueprint(assignment_routes) [BA2]
+App -> Flask : register_blueprint(payment_routes)   [BA3]
+App -> Flask : register_blueprint(reporting_routes) [BA4]
+note right of Flask
+  Append-only, fixed order, so three
+  developers editing app.py in the same
+  week do not collide.
+end note
+
+App -> Flask : errorhandler(DomainError) / 404 / 500
+App -> Flask : context_processor(current_user)
+App -> Flask : cli.command(reset-data, list-users)
+
+App --> WSGI : app
+deactivate App
+WSGI --> Op : serving on http://127.0.0.1:5000
+deactivate WSGI
+
+== Phase 6 : First request (A2 step: "authenticates and routes") ==
+
+Op -> Flask : GET /
+activate Flask
+Flask -> Flask : @login_required -> not signed in
+Flask --> Op : 302 -> /login?next=/
+Op -> Flask : POST /login (username, password)
+Flask -> Sys : authenticate(username, password)
+activate Sys
+Sys -> Repo : find_one(username matches)
+activate Repo
+Repo --> Sys : UserAccount
+deactivate Repo
+Sys -> Sys : account.verify_password(password)
+Sys --> Flask : UserAccount
+deactivate Sys
+Flask -> Flask : SessionManager.log_in(account.id)
+note right of Flask
+  **CHANGED from A2.** A2 gave SmartFMSystem
+  "authenticate a user login" **and** "route a
+  request". Identity stays with SmartFMSystem;
+  session persistence moved to SessionManager,
+  and routing is now Flask's URL map.
+end note
+Flask --> Op : 302 -> dashboard
+deactivate Flask
+
+@enduml
