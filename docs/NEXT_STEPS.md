@@ -152,13 +152,34 @@ label, required fields need a marker, and error messages must say what to do abo
 One trap already hit: **Jinja comments do not nest.** Putting `{# ... #}` inside a `{# ... #}` block
 closes it early and exposes the rest as live code. See the note in `base.html`.
 
-### T27 — Reporting UI (after Member A finishes T26)
+### T27 — Reporting UI — **unblocked now, T26 is done**
 
 Files: `smartfm/api/reporting_routes.py`, `smartfm/web/templates/reporting/`.
 
 Read-only, so it is the lowest-risk area: a period-selection form and a table per report type.
-`ReportingController` returns a `Report` with `.rows` and `.totals`. Validate the two dates with
-`Validator.iso_date` and let the controller reject an end date before the start date.
+Copy the shape of `api/payment_routes.py` and `web/templates/payment/invoice_list.html`.
+
+The three report methods are implemented and tested — call them and render the result:
+
+```python
+report = SmartFMSystem.instance().reporting_controller.financial_report(
+    period_start, period_end, branch_id=current_user().branch_id
+)
+```
+
+Each returns a `Report` with `.title`, `.rows` (a tuple of dicts — the keys are the column names)
+and `.totals` (a dict of headline figures). `rows` can be rendered generically:
+
+```jinja
+<table>
+  <thead><tr>{% for key in report.rows[0].keys() %}<th>{{ key.replace('_',' ').title() }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for row in report.rows %}<tr>{% for value in row.values() %}<td>{{ value }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+</table>
+```
+
+Validate the two dates with `Validator.iso_date`; the controller rejects an end date that is not
+after the start. Guard the blueprint with `@roles_required(Role.BRANCH_MANAGER, ...)` — reports are
+management information, and `Role.can_view_reports` already says who may see them.
 
 ### T32 — Validation hardening (with Member B)
 
@@ -194,14 +215,19 @@ of up to 60 points — zero for Parts I, II and III. It is the single largest ri
 
 ---
 
-## Member A — remaining work
+## Member A — status
 
-| Task | Depends on |
-|------|-----------|
-| T24/T25 BA3 Payment (service, routes, templates) | Nothing — seeded invoices make it independent |
-| T26 BA4 Reporting service | Nothing — seeded shipments and payments make it independent |
-| T30 Integration, T31 cross-area scenario tests | B and C finishing their slices |
-| T40 Part I detailed design, T42 architecture style | `docs/DECISIONS.md`, `docs/ARCHITECTURE.md` (drafted) |
+| Task | State |
+|------|-------|
+| T24/T25 BA3 Payment (service, routes, templates) | **Done** — 37 tests |
+| T26 BA4 Reporting service | **Done** — 29 tests |
+| T30 Integration, T31 cross-area scenario tests | Waiting on B and C |
+| T40 Part I detailed design, T42 architecture style | Material ready in `DECISIONS.md` / `ARCHITECTURE.md`; prose after T30 |
+
+**BA3 is a worked example.** If you are unsure what a finished area looks like, read
+`services/payment_controller.py`, `api/payment_routes.py` and `web/templates/payment/` together —
+they show the controller/route/template split, the empty state, the validation error handling, and
+the "successful completion" screen the marksheet wants a screenshot of.
 
 ---
 

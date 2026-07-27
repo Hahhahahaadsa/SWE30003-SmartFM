@@ -66,8 +66,15 @@ class Invoice(Entity):
         """Return True if nothing further is owed."""
         return self.status is InvoiceStatus.PAID
 
-    def record_payment(self, amount_vnd: float) -> None:
-        """Apply a payment of `amount_vnd` and update the status.
+    def ensure_can_accept(self, amount_vnd: float) -> None:
+        """Raise unless a payment of `amount_vnd` could be applied to this invoice.
+
+        Separate from `record_payment` so a caller can check *before* doing work that must not
+        happen on a rejected payment. `PaymentController` uses it to reject an invalid amount
+        before the strategy runs, so a refused payment can never produce a receipt.
+
+        `record_payment` calls this too, so the rule lives in one place and the entity stays the
+        authority regardless of whether a caller remembered to check first.
 
         Raises:
             ValidationError: If the amount is not positive, or exceeds the outstanding balance.
@@ -86,6 +93,14 @@ class Invoice(Entity):
                 "amount",
             )
 
+    def record_payment(self, amount_vnd: float) -> None:
+        """Apply a payment of `amount_vnd` and update the status.
+
+        Raises:
+            ValidationError: If the amount is not positive, or exceeds the outstanding balance.
+            ConflictError: If the invoice is already settled or cancelled.
+        """
+        self.ensure_can_accept(amount_vnd)
         self.amount_paid_vnd = round(self.amount_paid_vnd + amount_vnd, 2)
         if self.balance_vnd <= _SETTLEMENT_TOLERANCE:
             self.status = InvoiceStatus.PAID

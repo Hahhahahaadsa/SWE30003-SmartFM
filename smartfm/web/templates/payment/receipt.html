@@ -1,0 +1,57 @@
+{# BA3 Payment - receipt. Owner: Member A (T25).
+
+   This is the "successful completion of the scenario" screen for Area VI. It states plainly that
+   the payment was simulated, as the specification requires. #}
+{% extends "base.html" %}
+
+{% block title %}Receipt {{ receipt.receipt_id }}{% endblock %}
+
+{% block content %}
+<section class="card card-narrow">
+  <h1>Payment received</h1>
+
+  <p class="flash flash-success" role="status">{{ receipt.message }}</p>
+
+  <table>
+    <tbody>
+      <tr><th>Receipt</th><td><strong>{{ receipt.receipt_id }}</strong></td></tr>
+      <tr><th>Payment</th><td>{{ receipt.payment_id }}</td></tr>
+      <tr><th>Invoice</th><td>
+        <a href="{{ url_for('payment.invoice_detail', invoice_id=receipt.invoice_id) }}">
+          {{ receipt.invoice_id }}
+        </a>
+      </td></tr>
+      <tr><th>Amount</th><td><strong>{{ "{:,.0f}".format(receipt.amount_vnd) }} VND</strong></td></tr>
+      <tr><th>Method</th><td>{{ receipt.method_label }}</td></tr>
+      <tr><th>Reference</th><td><code>{{ payment.reference }}</code></td></tr>
+      <tr><th>Issued</th><td>{{ receipt.issued_at.strftime('%Y-%m-%d %H:%M') }}</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Invoice after this payment</h2>
+  <table>
+    <tbody>
+      <tr><th>Billed</th><td>{{ "{:,.0f}".format(invoice.billed_amount_vnd) }} VND</td></tr>
+      <tr><th>Paid to date</th><td>{{ "{:,.0f}".format(invoice.amount_paid_vnd) }} VND</td></tr>
+      <tr><th>Outstanding</th><td><strong>{{ "{:,.0f}".format(invoice.balance_vnd) }} VND</strong></td></tr>
+      <tr><th>Status</th><td>
+        <span class="pill pill-{{ invoice.status.value }}">{{ invoice.status.label }}</span>
+      </td></tr>
+    </tbody>
+  </table>
+
+  {% if not invoice.is_settled %}
+    <p class="muted">
+      This was a partial payment. The invoice remains open with
+      {{ "{:,.0f}".format(invoice.balance_vnd) }} VND outstanding.
+    </p>
+    <p>
+      <a class="btn btn-primary" href="{{ url_for('payment.pay_invoice', invoice_id=invoice.id) }}">
+        Take another payment
+      </a>
+    </p>
+  {% endif %}
+
+  <p><a href="{{ url_for('payment.list_invoices') }}">&larr; Back to invoices</a></p>
+</section>
+{% endblock %}

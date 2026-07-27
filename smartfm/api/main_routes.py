@@ -20,17 +20,13 @@ blueprint = Blueprint("main", __name__)
 def home():
     """Show the dashboard -- the landing screen after sign-in.
 
-    `dashboard_summary` is a T26 stub until Member A implements BA4, so the figures are omitted
-    rather than allowed to break the page. This keeps the foundation demonstrable at M1 without
-    pretending BA4 is finished.
+    The figures come from `ReportingController.dashboard_summary`, so BA4's numbers appear here
+    without this blueprint knowing how they are computed. Scoped to the signed-in user's branch:
+    branch staff should land on their own workload, not the national total.
     """
     system = SmartFMSystem.instance()
     user = current_user()
 
-    try:
-        summary = system.reporting_controller.dashboard_summary(branch_id=user.branch_id)
-    except NotImplementedError:
-        summary = None
-
+    summary = system.reporting_controller.dashboard_summary(branch_id=user.branch_id)
     branch = system.branches.get(user.branch_id)
     return render_template("home.html", user=user, branch=branch, summary=summary)

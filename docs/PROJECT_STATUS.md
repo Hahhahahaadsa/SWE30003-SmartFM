@@ -4,7 +4,7 @@
 with no prior context). It states what the project is, exactly what exists, exactly what does not,
 and what to do next.
 
-**Last updated:** after commit `45eb338` on `main` — M0 contracts + M1 foundation.
+**Last updated:** after BA3 Payment and BA4 Reporting were implemented (Member A's tasks T24–T26).
 **Repository:** <https://github.com/Hahhahahaadsa/SWE30003-SmartFM>
 
 ---
@@ -79,11 +79,11 @@ traceable to the design.
 
 ### Verified facts (re-check with the commands in §6)
 
-- **222 tests pass**, `black --check` clean, `flake8` clean
-- **3,172 lines** of Python in `smartfm/`, **1,040 lines** of tests
-- **29 controller methods are stubs** raising `NotImplementedError`
-- **2 of 6 blueprints exist** (`auth_routes`, `main_routes`)
-- **4 of ~20 templates exist** (`base`, `home`, `error`, `auth/login`)
+- **288 tests pass**, `black --check` clean, `flake8` clean
+- **2 of the 4 business areas are complete end to end**: BA3 Payment, BA4 Reporting
+- **19 controller methods remain stubs** — all of them in BA1 Order (9) and BA2 Assignment (10)
+- **3 of 6 blueprints registered** (`auth_routes`, `main_routes`, `payment_routes`)
+- **8 templates exist** — the shell plus BA3's four screens
 
 ### DONE — Milestone M0 (contracts frozen)
 
@@ -114,9 +114,32 @@ Everything the four business areas code against is stable and merged.
 | Tests | `tests/*.py` | 222 tests, including `test_architecture.py` which enforces layering by parsing imports |
 | CI | `.github/workflows/ci.yml` | Runs `black --check`, `flake8`, `pytest` on every push and PR |
 
-### NOT DONE — the four business areas
+### DONE — BA3 Payment & Invoicing (T24, T25)
 
-**This is all that stands between the current state and a submittable implementation.**
+| Component | File | State |
+|-----------|------|-------|
+| `PaymentController` | `services/payment_controller.py` | Complete — Factory Method for strategy creation, partial payment, receipt issuing |
+| Payment routes | `api/payment_routes.py` | Complete — invoice list, detail, pay form, receipt |
+| Payment templates | `web/templates/payment/` | Complete — 4 screens with empty states and error highlighting |
+| Tests | `tests/test_payment.py` | 37 tests |
+
+Key behaviour: the amount is checked against the invoice balance **before** the strategy runs
+(`Invoice.ensure_can_accept`, DD-15), so a refused payment never produces a receipt.
+
+### DONE — BA4 Reporting & Statistics service (T26)
+
+| Component | File | State |
+|-----------|------|-------|
+| `ReportingController` | `services/reporting_controller.py` | Complete — shipment, resource-utilisation and financial reports, plus the dashboard summary |
+| Dashboard wiring | `api/main_routes.py`, `web/templates/home.html` | Live figures, branch-scoped to the signed-in user |
+| Tests | `tests/test_reporting.py` | 29 tests |
+
+**The reporting UI (T27) is still to build** — the service returns `Report` objects that nothing
+renders yet except the dashboard tiles.
+
+### NOT DONE — BA1, BA2, and the reporting UI
+
+**This is what stands between the current state and a submittable implementation.**
 
 | Task | What | Files | Owner | Blocked by |
 |------|------|-------|-------|-----------|
@@ -124,11 +147,8 @@ Everything the four business areas code against is stable and merged.
 | **T21** | Order routes + templates | `api/order_routes.py`, `web/templates/order/` | B | T20 |
 | **T22** | `AssignmentController` — 10 stub methods | `services/assignment_controller.py` | B | Nothing (seeded orders exist) |
 | **T23** | Assignment routes + templates | `api/assignment_routes.py`, `web/templates/assignment/` | B | T22 |
-| **T24** | `PaymentController` — 6 stub methods | `services/payment_controller.py` | A | Nothing (seeded invoices exist) |
-| **T25** | Payment routes + templates | `api/payment_routes.py`, `web/templates/payment/` | A | T24 |
-| **T26** | `ReportingController` — 4 stub methods | `services/reporting_controller.py` | A | Nothing (seeded data exists) |
-| **T27** | Reporting routes + templates | `api/reporting_routes.py`, `web/templates/reporting/` | C | T26 |
-| **T30** | Integration — register all blueprints, unify nav | `app.py`, `base.html`, `home.html` | A | T21, T23, T25, T27 |
+| **T27** | Reporting routes + templates | `api/reporting_routes.py`, `web/templates/reporting/` | C | Nothing — T26 is done |
+| **T30** | Integration — register remaining blueprints, unify nav | `app.py`, `base.html`, `home.html` | A | T21, T23, T27 |
 | **T31** | Cross-area scenario tests | `tests/test_scenarios.py` | A + B | T30 |
 | **T32** | Validation hardening, error pages | templates, routes | C + B | T31 |
 | **T33** | Coding-standard pass, README final | all | A | T31 |

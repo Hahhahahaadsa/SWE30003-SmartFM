@@ -1,0 +1,85 @@
+{# BA3 Payment - one invoice and its payment history. Owner: Member A (T25). #}
+{% extends "base.html" %}
+
+{% block title %}Invoice {{ invoice.id }}{% endblock %}
+
+{% block content %}
+<section class="card">
+  <h1>Invoice {{ invoice.id }}</h1>
+  <p class="muted">
+    Order {{ invoice.order_id }} ·
+    {{ customer.company_name if customer else invoice.customer_id }} ·
+    issued {{ invoice.issued_at.strftime('%Y-%m-%d') }}
+  </p>
+
+  <div class="stat-row">
+    <div class="stat">
+      <span class="stat-value">{{ "{:,.0f}".format(invoice.billed_amount_vnd) }}</span>
+      <span class="stat-label">Billed (VND)</span>
+    </div>
+    <div class="stat">
+      <span class="stat-value">{{ "{:,.0f}".format(invoice.amount_paid_vnd) }}</span>
+      <span class="stat-label">Paid (VND)</span>
+    </div>
+    <div class="stat">
+      <span class="stat-value">{{ "{:,.0f}".format(invoice.balance_vnd) }}</span>
+      <span class="stat-label">Outstanding (VND)</span>
+    </div>
+    <div class="stat">
+      <span class="stat-value"><span class="pill pill-{{ invoice.status.value }}">{{ invoice.status.label }}</span></span>
+      <span class="stat-label">Status</span>
+    </div>
+  </div>
+
+  {% if not invoice.is_settled and invoice.status.value != 'cancelled' %}
+    <p>
+      <a class="btn btn-primary" href="{{ url_for('payment.pay_invoice', invoice_id=invoice.id) }}">
+        Take a payment
+      </a>
+    </p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Payment history</h2>
+
+  {% if payments %}
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Payment</th>
+            <th>Date</th>
+            <th>Method</th>
+            <th class="numeric">Amount (VND)</th>
+            <th>Status</th>
+            <th>Reference</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for payment in payments %}
+            <tr>
+              <td>{{ payment.id }}</td>
+              <td>{{ payment.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+              <td>{{ payment.method_type.label }}</td>
+              <td class="numeric">{{ "{:,.0f}".format(payment.amount_vnd) }}</td>
+              <td><span class="pill pill-{{ payment.status.value }}">{{ payment.status.label }}</span></td>
+              <td><code>{{ payment.reference or '-' }}</code></td>
+              <td>
+                {% if payment.is_successful %}
+                  <a href="{{ url_for('payment.receipt', payment_id=payment.id) }}">Receipt</a>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted">No payments have been recorded against this invoice yet.</p>
+  {% endif %}
+</section>
+
+<p><a href="{{ url_for('payment.list_invoices') }}">&larr; Back to invoices</a></p>
+{% endblock %}

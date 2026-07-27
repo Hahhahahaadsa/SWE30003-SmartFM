@@ -284,10 +284,63 @@ there is no rate limiting, rotation, or account lockout, and none is required by
 
 ---
 
+## DD-13 — `ReportingController` reads repositories, not the other controllers
+
+Status: `DECIDED` (was open; settled while building BA4 at T26). Part I heading: responsibilities.
+
+**Context.** A2 scenario 7.4 has `ReportingController` ask `Shipment`, `VehicleAssignment` and
+`Payment` for their statistics. Once each of those is a separate aggregate behind a repository, the
+controller has two ways to reach them: through the other three controllers, or through the
+repositories directly.
+
+**Decision.** Directly through the repositories.
+
+**Justification.** Calling `OrderController` from `ReportingController` would couple the four
+business areas at *compile* time — the exact coupling the parallel-development strategy exists to
+prevent, and it would make BA4 unbuildable until BA1 was finished. Reading persisted state keeps
+the areas independent, which is also what the specification requires ("fully functional, even when
+having dependency on other areas"). `tests/test_architecture.py` now enforces it:
+`test_controllers_do_not_import_one_another`.
+
+**A related responsibility clarified.** A2 assigns *compile shipment statistics* to `Shipment`
+itself. It is now done in the controller. A single shipment cannot compute a fleet utilisation rate
+or an on-time percentage across a period — it lacks the information — so Information Expert points
+at the *set*, not the element. Reported in Part I as a responsibility that moved, with that reason.
+
+---
+
+## DD-15 — `Invoice.ensure_can_accept()` extracted so a rejected payment issues no receipt
+
+Status: `DECIDED` (arose while building BA3 at T24). Part I heading: responsibilities.
+
+**Context.** `PaymentController.process_payment` must validate the amount against the invoice
+balance *before* running the payment strategy. If it validated afterwards — by letting
+`Invoice.record_payment` raise — the strategy would already have run and produced a `Receipt` for a
+payment that was then refused.
+
+**Alternatives.**
+
+1. Re-check the balance in the controller. Rejected: it duplicates the rule in two places, and the
+   copy in the controller would silently drift from the entity's.
+2. Let `record_payment` raise and discard the receipt afterwards. Rejected: it makes correctness
+   depend on cleanup, and a receipt that briefly existed is exactly the kind of thing that leaks
+   into a log or a screen.
+3. Extract the guard into a public `ensure_can_accept(amount)` that `record_payment` also calls.
+
+**Decision.** Alternative 3. The rule lives in one place, the entity remains the authority, and a
+caller can ask "would this be accepted?" without side effects. `record_payment` still calls it, so
+the invariant holds even if a future caller forgets to check first.
+
+**Justification.** Information Expert with a query/command split — the check is idempotent and
+side-effect-free, the mutation is separate. It is a small addition to `Invoice`'s public API and a
+genuine consequence of implementation, which is precisely the kind of change Part I asks for.
+
+---
+
 ## OPEN — carried into implementation
 
 | ID | Question | Blocked on | Owner |
 |----|----------|-----------|-------|
 | DD-12 | Does the quotation formula need distance? The A1 SRS is not explicit; currently priced on weight, volume and vehicle type only. | Confirm against A1 SRS | A |
-| DD-13 | Should `ReportingController` read repositories directly or go through the other controllers? Current contract reads repositories (Information Expert, and avoids controller-to-controller coupling). | Confirm when BA4 is built | A |
-| DD-14 | Does a rejected `VehicleAssignment` release the vehicle and driver back to `AVAILABLE`? Contract assumes yes. | Confirm when BA2 is built | B |
+| DD-14 | Does a rejected `VehicleAssignment` release the vehicle and driver back to `AVAILABLE`? The BA2 contract assumes yes, and the docstring says so. | Confirm when BA2 is built | B |
+| DD-16 | A failed payment is persisted as part of the audit trail rather than discarded. Correct for auditing, but it means `payments.json` accumulates failures. Revisit only if it clutters the demonstration. | Review at integration | A |

@@ -1,0 +1,105 @@
+{# BA3 Payment - take a payment. Owner: Member A (T25).
+
+   This form is the main input-validation showcase for Area VI of the marksheet. Note the pattern:
+   required fields marked, submitted values preserved on failure, and the failing field highlighted
+   via DomainError.field. #}
+{% extends "base.html" %}
+
+{% block title %}Pay invoice {{ invoice.id }}{% endblock %}
+
+{% block content %}
+<section class="card card-narrow">
+  <h1>Pay invoice {{ invoice.id }}</h1>
+  <p class="muted">
+    Billed {{ "{:,.0f}".format(invoice.billed_amount_vnd) }} VND ·
+    Outstanding <strong>{{ "{:,.0f}".format(invoice.balance_vnd) }} VND</strong>
+  </p>
+
+  {% if error %}
+    <p class="form-error" role="alert">{{ error.message }}</p>
+  {% endif %}
+
+  <form method="post" novalidate>
+    <div class="field {% if error and error.field == 'amount' %}has-error{% endif %}">
+      <label for="amount">Amount to pay (VND) <span class="required">*</span></label>
+      <input type="number" id="amount" name="amount" step="1" min="1"
+             max="{{ invoice.balance_vnd|round(0, 'ceil')|int }}"
+             value="{{ submitted.get('amount', '') }}" required autofocus>
+      <p class="muted">
+        Pay less than the balance to record a partial payment - the invoice stays open.
+      </p>
+    </div>
+
+    <div class="field {% if error and error.field == 'Payment method' %}has-error{% endif %}">
+      <label for="method_type">Payment method <span class="required">*</span></label>
+      <select id="method_type" name="method_type" required>
+        {% for method in methods %}
+          <option value="{{ method.value }}"
+                  {% if submitted.get('method_type') == method.value %}selected{% endif %}>
+            {{ method.label }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    {# Both method blocks are always present. The browser hides the irrelevant one via the small
+       script below; the server validates whichever method was actually chosen, so a client with
+       scripting disabled still gets correct behaviour. #}
+    <fieldset id="cash-fields" class="method-fields">
+      <legend>Cash details</legend>
+      <div class="field {% if error and error.field == 'Received by' %}has-error{% endif %}">
+        <label for="received_by">Received by <span class="required">*</span></label>
+        <input type="text" id="received_by" name="received_by"
+               value="{{ submitted.get('received_by', current_user.full_name) }}">
+      </div>
+    </fieldset>
+
+    <fieldset id="card-fields" class="method-fields">
+      <legend>Card details</legend>
+      <div class="field {% if error and error.field == 'Card holder name' %}has-error{% endif %}">
+        <label for="card_holder">Card holder name <span class="required">*</span></label>
+        <input type="text" id="card_holder" name="card_holder"
+               value="{{ submitted.get('card_holder', '') }}" autocomplete="off">
+      </div>
+      <div class="field {% if error and error.field == 'card_number' %}has-error{% endif %}">
+        <label for="card_number">Card number <span class="required">*</span></label>
+        <input type="text" id="card_number" name="card_number" inputmode="numeric"
+               value="{{ submitted.get('card_number', '') }}" autocomplete="off">
+        <p class="muted">13-19 digits. Only the last four are stored.</p>
+      </div>
+      <div class="field {% if error and error.field == 'expiry' %}has-error{% endif %}">
+        <label for="expiry">Expiry (MM/YY) <span class="required">*</span></label>
+        <input type="text" id="expiry" name="expiry" placeholder="12/28" maxlength="5"
+               value="{{ submitted.get('expiry', '') }}" autocomplete="off">
+      </div>
+    </fieldset>
+
+    <p class="muted">
+      <strong>Payment is simulated.</strong> No real transaction is performed - a confirmation
+      message and receipt are issued.
+    </p>
+
+    <button type="submit" class="btn btn-primary">Process payment</button>
+    <a class="btn" href="{{ url_for('payment.invoice_detail', invoice_id=invoice.id) }}">Cancel</a>
+  </form>
+</section>
+
+<script>
+  // Progressive enhancement only: show the fields for the selected method. The server does not
+  // rely on this - it validates whichever method was submitted.
+  (function () {
+    var select = document.getElementById('method_type');
+    var cash = document.getElementById('cash-fields');
+    var card = document.getElementById('card-fields');
+
+    function sync() {
+      var isCash = select.value === 'cash';
+      cash.hidden = !isCash;
+      card.hidden = isCash;
+    }
+
+    select.addEventListener('change', sync);
+    sync();
+  })();
+</script>
+{% endblock %}

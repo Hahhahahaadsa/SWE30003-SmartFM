@@ -77,8 +77,9 @@ def _register_blueprints(app: Flask) -> None:
     # app.register_blueprint(assignment_routes.blueprint, url_prefix="/assignments")
 
     # --- BA3 Payment (T25, Member A) -----------------------------------------------
-    # from smartfm.api import payment_routes
-    # app.register_blueprint(payment_routes.blueprint, url_prefix="/payments")
+    from smartfm.api import payment_routes
+
+    app.register_blueprint(payment_routes.blueprint, url_prefix="/payments")
 
     # --- BA4 Reporting (T27, Member C) ---------------------------------------------
     # from smartfm.api import reporting_routes

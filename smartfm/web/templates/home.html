@@ -34,6 +34,10 @@
 {% endif %}
 
 <section class="area-grid">
+  <a class="area-card" href="{{ url_for('payment.list_invoices') }}">
+    <h2>Payments &amp; Invoicing</h2>
+    <p>Settle invoices by cash or card and issue receipts.</p></a>
+
   {# --- AREA CARDS: APPEND ONLY, fixed order --------------------------------------
   <a class="area-card" href="{{ url_for('order.list_orders') }}">
     <h2>Orders &amp; Quotations</h2>
@@ -42,10 +46,6 @@
   <a class="area-card" href="{{ url_for('assignment.queue') }}">
     <h2>Vehicle &amp; Driver Assignment</h2>
     <p>Allocate resources, approve assignments, track shipments.</p></a>
-
-  <a class="area-card" href="{{ url_for('payment.list_invoices') }}">
-    <h2>Payments &amp; Invoicing</h2>
-    <p>Settle invoices by cash or card and issue receipts.</p></a>
 
   <a class="area-card" href="{{ url_for('reporting.index') }}">
     <h2>Reports &amp; Statistics</h2>

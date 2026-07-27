@@ -13,9 +13,9 @@ that design is recorded in [`docs/DECISIONS.md`](docs/DECISIONS.md).
 | Milestone | State | What it means |
 |-----------|-------|---------------|
 | **M0 — Contracts frozen** | Done | Domain model, `Repository[T]`, controller signatures and the blueprint rule are merged and stable. |
-| **M1 — Foundation runs** | Done | App boots, sign-in works against seeded accounts, JSON repositories read and write, seed data loads. 222 tests pass. |
-| **M2 — Four business areas** | Not started | Controller contracts exist; **29 methods are `NotImplementedError` stubs**. |
-| **M3 — Integrated** | Not started | 2 of 6 blueprints registered. |
+| **M1 — Foundation runs** | Done | App boots, sign-in works against seeded accounts, JSON repositories read and write, seed data loads. |
+| **M2 — Four business areas** | **Half done** | **BA3 Payment and BA4 Reporting complete.** BA1 Order and BA2 Assignment are contracts only — 19 `NotImplementedError` stubs. |
+| **M3 — Integrated** | Not started | 3 of 6 blueprints registered. 288 tests pass. |
 | **M4 — Evidence captured** | Not started | Worth 30 of 120 points. |
 
 > **Joining this project, or starting a new session?** Read
