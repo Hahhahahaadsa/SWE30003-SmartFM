@@ -1,55 +1,76 @@
-from flask import Blueprint, render_template, request
+from datetime import datetime
+
+from flask import (
+    Blueprint,
+    render_template,
+    request,
+    flash,
+)
+
+from smartfm.core.errors import ValidationError
+from smartfm.services.smartfm_system import SmartFMSystem
 
 blueprint = Blueprint(
     "reporting",
     __name__,
-    url_prefix="/reporting"
+    url_prefix="/reporting",
 )
+
 
 @blueprint.route("/", methods=["GET", "POST"])
 def dashboard():
 
-    report = None
-    shipments = []
+    system = SmartFMSystem.instance()
+    controller = system.reporting_controller
+
+    summary = controller.dashboard_summary()
+
+    shipment_report = None
+    resource_report = None
+    financial_report = None
+
+    start_date = ""
+    end_date = ""
 
     if request.method == "POST":
 
-        report = {
-            "total_orders": 125,
-            "total_shipments": 98,
-            "total_revenue": 45200000,
-            "total_payments": 85,
-        }
+        start_date = request.form.get("start_date", "")
+        end_date = request.form.get("end_date", "")
 
-        shipments = [
-            {
-                "id": "SHP001",
-                "customer": "Nguyen Van A",
-                "driver": "Tran Van B",
-                "vehicle": "Truck 01",
-                "status": "Delivered",
-                "delivery_date": "2026-07-27",
-            },
-            {
-                "id": "SHP002",
-                "customer": "Le Thi C",
-                "driver": "Pham Van D",
-                "vehicle": "Van 02",
-                "status": "In Transit",
-                "delivery_date": "2026-07-28",
-            },
-            {
-                "id": "SHP003",
-                "customer": "ABC Company",
-                "driver": "Le Van E",
-                "vehicle": "Truck 03",
-                "status": "Pending",
-                "delivery_date": "2026-07-29",
-            },
-        ]
+        try:
+
+            period_start = datetime.fromisoformat(start_date)
+            period_end = datetime.fromisoformat(end_date)
+
+            shipment_report = controller.shipment_report(
+                period_start,
+                period_end,
+            )
+
+            resource_report = controller.resource_utilisation_report(
+                period_start,
+                period_end,
+            )
+
+            financial_report = controller.financial_report(
+                period_start,
+                period_end,
+            )
+
+        except ValidationError as exc:
+
+            flash(str(exc), "danger")
+
+        except Exception as exc:
+
+            flash(str(exc), "danger")
 
     return render_template(
         "reporting/index.html",
-        report=report,
-        shipments=shipments
+        summary=summary,
+        shipment_report=shipment_report,
+        resource_report=resource_report,
+        financial_report=financial_report,
+        start_date=start_date,
+        end_date=end_date,
     )
