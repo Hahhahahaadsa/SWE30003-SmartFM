@@ -13,9 +13,14 @@ that design is recorded in [`docs/DECISIONS.md`](docs/DECISIONS.md).
 | Milestone | State | What it means |
 |-----------|-------|---------------|
 | **M0 — Contracts frozen** | Done | Domain model, `Repository[T]`, controller signatures and the blueprint rule are merged and stable. |
-| **M1 — Foundation runs** | Done | App boots, sign-in works against seeded accounts, JSON repositories read and write, seed data loads. |
-| **M2 — Four business areas** | Not started | Controller contracts exist; the bodies are `NotImplementedError`. |
-| **M3 — Integrated** | Not started | |
+| **M1 — Foundation runs** | Done | App boots, sign-in works against seeded accounts, JSON repositories read and write, seed data loads. 222 tests pass. |
+| **M2 — Four business areas** | Not started | Controller contracts exist; **29 methods are `NotImplementedError` stubs**. |
+| **M3 — Integrated** | Not started | 2 of 6 blueprints registered. |
+| **M4 — Evidence captured** | Not started | Worth 30 of 120 points. |
+
+> **Joining this project, or starting a new session?** Read
+> **[`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md)** first — it is the complete cold-start
+> briefing: what exists, what does not, the decisions already made, and the known traps.
 
 The four business areas are **specified but not implemented**. See
 [`docs/NEXT_STEPS.md`](docs/NEXT_STEPS.md) for who builds what next.
@@ -192,11 +197,13 @@ dependency is what makes the JSON storage choice replaceable, and it is checked 
 
 ## Design documents
 
+- [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md) — **start here.** Complete project state:
+  what is done, what remains, decisions already made, known traps.
 - [`docs/DECISIONS.md`](docs/DECISIONS.md) — every design decision, with alternatives and rationale.
   The source material for Part I of the report.
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — architectural style, components, connectors,
   constraints. Feeds Area IV of the marksheet.
-- [`docs/NEXT_STEPS.md`](docs/NEXT_STEPS.md) — what Members B and C build next.
+- [`docs/NEXT_STEPS.md`](docs/NEXT_STEPS.md) — what Members B and C build next, with code examples.
 - [`docs/diagrams/`](docs/diagrams/) — PlantUML sources for the class and bootstrap diagrams.
 
 ## Team

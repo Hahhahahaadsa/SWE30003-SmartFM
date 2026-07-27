@@ -11,6 +11,8 @@ clears first.
 
 ## Read this first (15 minutes, not optional)
 
+0. [`docs/PROJECT_STATUS.md`](PROJECT_STATUS.md) — what exists, what does not, and the known traps.
+   If you have no context on this project at all, start there rather than here.
 1. [`docs/DECISIONS.md`](DECISIONS.md) — the design decisions the code follows. **DD-01** (IDs, not
    object graphs) and **DD-04** (entities never call repositories) will change how you write code.
 2. The docstring at the top of your controller file. It states the rules for that class and what
