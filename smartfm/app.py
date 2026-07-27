@@ -63,10 +63,14 @@ def _register_blueprints(app: Flask) -> None:
     APPEND ONLY, in this fixed order. Do not reorder or reformat existing lines -- that turns
     a trivial merge into a conflict.
     """
-    from smartfm.api import auth_routes, main_routes
+    from smartfm.api import auth_routes, main_routes, reporting_routes
 
     app.register_blueprint(auth_routes.blueprint)
     app.register_blueprint(main_routes.blueprint)
+
+    app.register_blueprint(reporting_routes.blueprint)
+
+
 
     # --- BA1 Order (T21, Member B) -------------------------------------------------
     # from smartfm.api import order_routes

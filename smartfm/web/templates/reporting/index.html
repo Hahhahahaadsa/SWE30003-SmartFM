@@ -1,0 +1,55 @@
+{% if shipments %}
+
+<div class="card shadow-sm mt-4">
+
+    <div class="card-header">
+
+        Shipment Report
+
+    </div>
+
+    <div class="card-body">
+
+        <table class="table table-bordered table-hover">
+
+            <thead class="table-dark">
+
+                <tr>
+
+                    <th>Shipment ID</th>
+                    <th>Customer</th>
+                    <th>Driver</th>
+                    <th>Vehicle</th>
+                    <th>Status</th>
+                    <th>Delivery Date</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for shipment in shipments %}
+
+                <tr>
+
+                    <td>{{ shipment.id }}</td>
+                    <td>{{ shipment.customer }}</td>
+                    <td>{{ shipment.driver }}</td>
+                    <td>{{ shipment.vehicle }}</td>
+                    <td>{{ shipment.status }}</td>
+                    <td>{{ shipment.delivery_date }}</td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+{% endif %}
