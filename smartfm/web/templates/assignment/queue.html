@@ -1,0 +1,141 @@
+{# BA2 Assignment - queue. Owner: Member B (T23). #}
+{% extends "base.html" %}
+
+{% block title %}Assignments Queue{% endblock %}
+
+{% block content %}
+<section class="card">
+  <h1>Vehicle &amp; Driver Assignment</h1>
+  <p class="muted">Manage vehicle and driver allocations for shipment orders, approve proposed assignments, and track active shipments.</p>
+</section>
+
+<div class="area-grid" style="display: grid; grid-template-columns: 1fr; gap: 1.5rem;">
+  <!-- 1. Confirmed Orders Waiting Assignment -->
+  <section class="card">
+    <h2>1. Confirmed Orders Awaiting Assignment</h2>
+    <p class="muted" style="margin-bottom: 1rem;">Orders that have been confirmed and need resource pairing.</p>
+    {% if unassigned_orders %}
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Order ID</th>
+              <th>Customer</th>
+              <th>Created</th>
+              <th>Weight (kg)</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for order in unassigned_orders %}
+              <tr>
+                <td><a href="{{ url_for('order.order_detail', order_id=order.id) }}"><strong>{{ order.id }}</strong></a></td>
+                <td>
+                  {% set customer = customers.get(order.customer_id) %}
+                  {{ customer.company_name if customer else order.customer_id }}
+                </td>
+                <td>{{ order.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                <td>{{ "{:,.1f}".format(order.cargo.weight_kg) }} kg</td>
+                <td>
+                  <a href="{{ url_for('assignment.assign_resources', order_id=order.id) }}" class="btn btn-primary">Assign resources</a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="muted">No confirmed orders are awaiting assignment.</p>
+    {% endif %}
+  </section>
+
+  <!-- 2. Assignments Pending Approval -->
+  <section class="card">
+    <h2>2. Proposed Assignments Awaiting Approval</h2>
+    <p class="muted" style="margin-bottom: 1rem;">Resource pairings proposed by branch staff, waiting for manager review.</p>
+    {% if pending_assignments %}
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Assignment ID</th>
+              <th>Order ID</th>
+              <th>Vehicle</th>
+              <th>Driver</th>
+              <th>Requested By</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for asg in pending_assignments %}
+              <tr>
+                <td><strong>{{ asg.id }}</strong></td>
+                <td><a href="{{ url_for('order.order_detail', order_id=asg.order_id) }}">{{ asg.order_id }}</a></td>
+                <td>
+                  {% set v = vehicles.get(asg.vehicle_id) %}
+                  {{ v.registration_number if v else asg.vehicle_id }}
+                </td>
+                <td>
+                  {% set d = drivers.get(asg.driver_id) %}
+                  {{ d.full_name if d else asg.driver_id }}
+                </td>
+                <td>
+                  {% set u = users.get(asg.requested_by_user_id) %}
+                  {{ u.full_name if u else asg.requested_by_user_id }}
+                </td>
+                <td>
+                  {% if current_user.role.can_approve_assignments %}
+                    <a href="{{ url_for('assignment.approve', assignment_id=asg.id) }}" class="btn btn-primary">Approve / Reject</a>
+                  {% else %}
+                    <span class="pill pill-pending">Pending Approval</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="muted">No proposed assignments awaiting approval.</p>
+    {% endif %}
+  </section>
+
+  <!-- 3. Active Shipments -->
+  <section class="card">
+    <h2>3. Active Shipments</h2>
+    <p class="muted" style="margin-bottom: 1rem;">Approved assignments currently executing.</p>
+    {% if shipments %}
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Shipment ID</th>
+              <th>Order ID</th>
+              <th>Pickup Schedule</th>
+              <th>Delivery Schedule</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for shp in shipments %}
+              <tr>
+                <td><a href="{{ url_for('assignment.shipment_detail', shipment_id=shp.id) }}"><strong>{{ shp.id }}</strong></a></td>
+                <td><a href="{{ url_for('order.order_detail', order_id=shp.order_id) }}">{{ shp.order_id }}</a></td>
+                <td>{{ shp.schedule.pickup_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                <td>{{ shp.schedule.delivery_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                <td><span class="pill pill-{{ shp.status.value }}">{{ shp.status.label }}</span></td>
+                <td>
+                  <a href="{{ url_for('assignment.shipment_detail', shipment_id=shp.id) }}" class="btn">Track &amp; Update</a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="muted">No active shipments.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

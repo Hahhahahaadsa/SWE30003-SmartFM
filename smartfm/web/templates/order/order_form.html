@@ -1,0 +1,130 @@
+{# BA1 Order - place order form. Owner: Member B (T21). #}
+{% extends "base.html" %}
+
+{% block title %}Place Order{% endblock %}
+
+{% block content %}
+<section class="card card-narrow" style="max-width: 600px;">
+  <h1>Place Order</h1>
+  {% if quotation %}
+    <p class="muted">Placing order linked to quotation <strong>{{ quotation.id }}</strong> (estimated cost: <strong>{{ "{:,.0f}".format(quotation.estimated_cost_vnd) }} ₫</strong>)</p>
+  {% else %}
+    <p class="muted">Enter customer, cargo, pickup, and delivery details to place an order.</p>
+  {% endif %}
+
+  {% if error %}
+    <p class="form-error" role="alert">{{ error.message }}</p>
+  {% endif %}
+
+  <form method="post" novalidate>
+    <h3>Customer Information</h3>
+    <div class="field {% if error and error.field == 'Company name' %}has-error{% endif %}">
+      <label for="company_name">Company Name <span class="required">*</span></label>
+      <input type="text" id="company_name" name="company_name" value="{{ submitted.get('company_name', '') }}" required {% if quotation %}readonly{% endif %}>
+    </div>
+    <div class="field {% if error and error.field == 'Contact name' %}has-error{% endif %}">
+      <label for="contact_name">Contact Name <span class="required">*</span></label>
+      <input type="text" id="contact_name" name="contact_name" value="{{ submitted.get('contact_name', '') }}" required {% if quotation %}readonly{% endif %}>
+    </div>
+    <div class="field {% if error and error.field == 'Email' %}has-error{% endif %}">
+      <label for="email">Email <span class="required">*</span></label>
+      <input type="email" id="email" name="email" value="{{ submitted.get('email', '') }}" required {% if quotation %}readonly{% endif %}>
+    </div>
+    <div class="field {% if error and error.field == 'Phone' %}has-error{% endif %}">
+      <label for="phone">Phone <span class="required">*</span></label>
+      <input type="text" id="phone" name="phone" value="{{ submitted.get('phone', '') }}" required {% if quotation %}readonly{% endif %}>
+    </div>
+
+    <h4>Customer Address</h4>
+    <div class="field {% if error and error.field == 'Customer street' %}has-error{% endif %}">
+      <label for="customer_street">Street <span class="required">*</span></label>
+      <input type="text" id="customer_street" name="customer_street" value="{{ submitted.get('customer_street', '') }}" required {% if quotation %}readonly{% endif %}>
+    </div>
+    <div class="field {% if error and error.field == 'Customer ward' %}has-error{% endif %}">
+      <label for="customer_ward">Ward <span class="required">*</span></label>
+      <input type="text" id="customer_ward" name="customer_ward" value="{{ submitted.get('customer_ward', '') }}" required {% if quotation %}readonly{% endif %}>
+    </div>
+    <div class="field {% if error and error.field == 'Customer district' %}has-error{% endif %}">
+      <label for="customer_district">District <span class="required">*</span></label>
+      <input type="text" id="customer_district" name="customer_district" value="{{ submitted.get('customer_district', '') }}" required {% if quotation %}readonly{% endif %}>
+    </div>
+    <div class="field {% if error and error.field == 'Customer city' %}has-error{% endif %}">
+      <label for="customer_city">City <span class="required">*</span></label>
+      <input type="text" id="customer_city" name="customer_city" value="{{ submitted.get('customer_city', '') }}" required {% if quotation %}readonly{% endif %}>
+    </div>
+
+    <h3>Cargo Specifications</h3>
+    <div class="field {% if error and error.field == 'Cargo description' %}has-error{% endif %}">
+      <label for="cargo_description">Description <span class="required">*</span></label>
+      <input type="text" id="cargo_description" name="cargo_description" value="{{ submitted.get('cargo_description', '') }}" required {% if quotation %}readonly{% endif %}>
+    </div>
+    <div class="field {% if error and error.field == 'Cargo weight' %}has-error{% endif %}">
+      <label for="cargo_weight">Weight (kg) <span class="required">*</span></label>
+      <input type="number" id="cargo_weight" name="cargo_weight" step="0.1" min="0.1" value="{{ submitted.get('cargo_weight', '') }}" required {% if quotation %}readonly{% endif %}>
+    </div>
+    <div class="field {% if error and error.field == 'Cargo volume' %}has-error{% endif %}">
+      <label for="cargo_volume">Volume (m³) <span class="required">*</span></label>
+      <input type="number" id="cargo_volume" name="cargo_volume" step="0.01" min="0.01" value="{{ submitted.get('cargo_volume', '') }}" required {% if quotation %}readonly{% endif %}>
+    </div>
+    <div class="field {% if error and error.field == 'Cargo quantity' %}has-error{% endif %}">
+      <label for="cargo_quantity">Quantity <span class="required">*</span></label>
+      <input type="number" id="cargo_quantity" name="cargo_quantity" step="1" min="1" value="{{ submitted.get('cargo_quantity', '1') }}" required {% if quotation %}readonly{% endif %}>
+    </div>
+
+    {% if not quotation %}
+      <div class="field">
+        <label><input type="checkbox" name="cargo_fragile" {% if submitted.get('cargo_fragile') %}checked{% endif %}> Fragile</label>
+      </div>
+      <div class="field">
+        <label><input type="checkbox" name="cargo_hazardous" {% if submitted.get('cargo_hazardous') %}checked{% endif %}> Hazardous</label>
+      </div>
+      <div class="field">
+        <label><input type="checkbox" name="cargo_refrigeration" {% if submitted.get('cargo_refrigeration') %}checked{% endif %}> Requires refrigeration</label>
+      </div>
+    {% else %}
+      <input type="hidden" name="cargo_fragile" value="{{ submitted.get('cargo_fragile', '') }}">
+      <input type="hidden" name="cargo_hazardous" value="{{ submitted.get('cargo_hazardous', '') }}">
+      <input type="hidden" name="cargo_refrigeration" value="{{ submitted.get('cargo_refrigeration', '') }}">
+    {% endif %}
+
+    <h3>Pickup Address</h3>
+    <div class="field {% if error and error.field == 'Pickup street' %}has-error{% endif %}">
+      <label for="pickup_street">Street <span class="required">*</span></label>
+      <input type="text" id="pickup_street" name="pickup_street" value="{{ submitted.get('pickup_street', '') }}" required>
+    </div>
+    <div class="field {% if error and error.field == 'Pickup ward' %}has-error{% endif %}">
+      <label for="pickup_ward">Ward <span class="required">*</span></label>
+      <input type="text" id="pickup_ward" name="pickup_ward" value="{{ submitted.get('pickup_ward', '') }}" required>
+    </div>
+    <div class="field {% if error and error.field == 'Pickup district' %}has-error{% endif %}">
+      <label for="pickup_district">District <span class="required">*</span></label>
+      <input type="text" id="pickup_district" name="pickup_district" value="{{ submitted.get('pickup_district', '') }}" required>
+    </div>
+    <div class="field {% if error and error.field == 'Pickup city' %}has-error{% endif %}">
+      <label for="pickup_city">City <span class="required">*</span></label>
+      <input type="text" id="pickup_city" name="pickup_city" value="{{ submitted.get('pickup_city', '') }}" required>
+    </div>
+
+    <h3>Delivery Address</h3>
+    <div class="field {% if error and error.field == 'Delivery street' %}has-error{% endif %}">
+      <label for="delivery_street">Street <span class="required">*</span></label>
+      <input type="text" id="delivery_street" name="delivery_street" value="{{ submitted.get('delivery_street', '') }}" required>
+    </div>
+    <div class="field {% if error and error.field == 'Delivery ward' %}has-error{% endif %}">
+      <label for="delivery_ward">Ward <span class="required">*</span></label>
+      <input type="text" id="delivery_ward" name="delivery_ward" value="{{ submitted.get('delivery_ward', '') }}" required>
+    </div>
+    <div class="field {% if error and error.field == 'Delivery district' %}has-error{% endif %}">
+      <label for="delivery_district">District <span class="required">*</span></label>
+      <input type="text" id="delivery_district" name="delivery_district" value="{{ submitted.get('delivery_district', '') }}" required>
+    </div>
+    <div class="field {% if error and error.field == 'Delivery city' %}has-error{% endif %}">
+      <label for="delivery_city">City <span class="required">*</span></label>
+      <input type="text" id="delivery_city" name="delivery_city" value="{{ submitted.get('delivery_city', '') }}" required>
+    </div>
+
+    <button type="submit" class="btn btn-primary" style="margin-top: 1rem;">Place Order</button>
+    <a class="btn" href="{{ url_for('order.list_orders') }}" style="margin-top: 1rem;">Cancel</a>
+  </form>
+</section>
+{% endblock %}

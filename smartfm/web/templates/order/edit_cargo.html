@@ -1,0 +1,47 @@
+{# BA1 Order - edit cargo form. Owner: Member B (T21). #}
+{% extends "base.html" %}
+
+{% block title %}Edit Cargo - Order {{ order.id }}{% endblock %}
+
+{% block content %}
+<section class="card card-narrow">
+  <h1>Edit Cargo - Order {{ order.id }}</h1>
+  <p class="muted">Warning: editing cargo will discard the current quotation and revert the order status to Draft.</p>
+
+  {% if error %}
+    <p class="form-error" role="alert">{{ error.message }}</p>
+  {% endif %}
+
+  <form method="post" novalidate>
+    <div class="field {% if error and error.field == 'Cargo description' %}has-error{% endif %}">
+      <label for="cargo_description">Description <span class="required">*</span></label>
+      <input type="text" id="cargo_description" name="cargo_description" value="{{ submitted.get('cargo_description', '') }}" required>
+    </div>
+    <div class="field {% if error and error.field == 'Cargo weight' %}has-error{% endif %}">
+      <label for="cargo_weight">Weight (kg) <span class="required">*</span></label>
+      <input type="number" id="cargo_weight" name="cargo_weight" step="0.1" min="0.1" value="{{ submitted.get('cargo_weight', '') }}" required>
+    </div>
+    <div class="field {% if error and error.field == 'Cargo volume' %}has-error{% endif %}">
+      <label for="cargo_volume">Volume (m³) <span class="required">*</span></label>
+      <input type="number" id="cargo_volume" name="cargo_volume" step="0.01" min="0.01" value="{{ submitted.get('cargo_volume', '') }}" required>
+    </div>
+    <div class="field {% if error and error.field == 'Cargo quantity' %}has-error{% endif %}">
+      <label for="cargo_quantity">Quantity <span class="required">*</span></label>
+      <input type="number" id="cargo_quantity" name="cargo_quantity" step="1" min="1" value="{{ submitted.get('cargo_quantity', '1') }}" required>
+    </div>
+
+    <div class="field">
+      <label><input type="checkbox" name="cargo_fragile" {% if submitted.get('cargo_fragile') %}checked{% endif %}> Fragile</label>
+    </div>
+    <div class="field">
+      <label><input type="checkbox" name="cargo_hazardous" {% if submitted.get('cargo_hazardous') %}checked{% endif %}> Hazardous</label>
+    </div>
+    <div class="field">
+      <label><input type="checkbox" name="cargo_refrigeration" {% if submitted.get('cargo_refrigeration') %}checked{% endif %}> Requires refrigeration</label>
+    </div>
+
+    <button type="submit" class="btn btn-primary" style="margin-top: 1rem;">Update Cargo</button>
+    <a class="btn" href="{{ url_for('order.order_detail', order_id=order.id) }}" style="margin-top: 1rem;">Cancel</a>
+  </form>
+</section>
+{% endblock %}
