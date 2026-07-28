@@ -14,8 +14,10 @@ from __future__ import annotations
 from datetime import datetime
 from typing import TYPE_CHECKING
 
+from smartfm.core.errors import ConflictError, ValidationError
+from smartfm.core.validation import Validator
 from smartfm.domain.entities import Driver, Shipment, Vehicle, VehicleAssignment
-from smartfm.domain.enums import ShipmentStatus
+from smartfm.domain.enums import AssignmentStatus, OrderStatus, ShipmentStatus
 from smartfm.domain.value_objects import Schedule, TrackingUpdate
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
@@ -39,11 +41,18 @@ class AssignmentController:
         Raises:
             NotFoundError: If the order does not exist.
         """
-        raise NotImplementedError("T22 -- Member B")
+        order = self._system.orders.get_or_raise(order_id)
+        return self._system.vehicles.find(
+            lambda v: v.branch_id == branch_id
+            and v.is_available
+            and v.can_carry(order.cargo)
+        )
 
     def find_available_drivers(self, branch_id: str) -> list[Driver]:
         """Return the branch's available drivers."""
-        raise NotImplementedError("T22 -- Member B")
+        return self._system.drivers.find(
+            lambda d: d.branch_id == branch_id and d.is_available
+        )
 
     def create_assignment(
         self,
@@ -64,7 +73,41 @@ class AssignmentController:
             ConflictError: If the order is not confirmed, or either resource is unavailable.
             ValidationError: If the vehicle cannot carry the order's cargo.
         """
-        raise NotImplementedError("T22 -- Member B")
+        order = self._system.orders.get_or_raise(order_id)
+        vehicle = self._system.vehicles.get_or_raise(vehicle_id)
+        driver = self._system.drivers.get_or_raise(driver_id)
+        self._system.users.get_or_raise(requested_by_user_id)
+
+        if order.status is not OrderStatus.CONFIRMED:
+            raise ConflictError(
+                f"Order {order_id} is {order.status.label.lower()} and must be confirmed "
+                f"before assignment."
+            )
+
+        if not vehicle.can_carry(order.cargo):
+            raise ValidationError(
+                f"Vehicle {vehicle.registration_number} cannot carry the cargo of order {order_id}.",
+                "vehicle_id",
+            )
+
+        # Reserve resources (raises ConflictError if not available)
+        vehicle.reserve()
+        driver.reserve()
+
+        assignment = VehicleAssignment(
+            entity_id=self._system.assignments.next_id(),
+            order_id=order_id,
+            vehicle_id=vehicle_id,
+            driver_id=driver_id,
+            requested_by_user_id=requested_by_user_id,
+            requested_at=self._now(),
+        )
+
+        self._system.vehicles.update(vehicle)
+        self._system.drivers.update(driver)
+        self._system.assignments.add(assignment)
+
+        return assignment
 
     def approve_assignment(
         self,
@@ -83,7 +126,27 @@ class AssignmentController:
             ConflictError: If a decision has already been made.
             AuthorizationError: If the approver's role may not approve assignments.
         """
-        raise NotImplementedError("T22 -- Member B")
+        assignment = self._system.assignments.get_or_raise(assignment_id)
+        approver = self._system.users.get_or_raise(approver_user_id)
+
+        assignment.approve(approver, now=self._now())
+
+        order = self._system.orders.get_or_raise(assignment.order_id)
+        order.mark_assigned()
+
+        shipment = Shipment(
+            entity_id=self._system.shipments.next_id(),
+            order_id=order.id,
+            assignment_id=assignment.id,
+            schedule=schedule,
+            created_at=self._now(),
+        )
+
+        self._system.assignments.update(assignment)
+        self._system.orders.update(order)
+        self._system.shipments.add(shipment)
+
+        return shipment
 
     def reject_assignment(
         self,
@@ -101,7 +164,22 @@ class AssignmentController:
             ConflictError: If a decision has already been made.
             AuthorizationError: If the approver's role may not decide assignments.
         """
-        raise NotImplementedError("T22 -- Member B")
+        assignment = self._system.assignments.get_or_raise(assignment_id)
+        approver = self._system.users.get_or_raise(approver_user_id)
+
+        assignment.reject(approver, reason, now=self._now())
+
+        vehicle = self._system.vehicles.get_or_raise(assignment.vehicle_id)
+        driver = self._system.drivers.get_or_raise(assignment.driver_id)
+
+        vehicle.release()
+        driver.release()
+
+        self._system.vehicles.update(vehicle)
+        self._system.drivers.update(driver)
+        self._system.assignments.update(assignment)
+
+        return assignment
 
     def record_tracking_update(
         self,
@@ -120,7 +198,39 @@ class AssignmentController:
             ConflictError: If the status transition is not permitted.
             ValidationError: If no location was given.
         """
-        raise NotImplementedError("T22 -- Member B")
+        shipment = self._system.shipments.get_or_raise(shipment_id)
+        order = self._system.orders.get_or_raise(shipment.order_id)
+
+        update = shipment.add_tracking_update(status, location, remarks, now=self._now())
+        self._system.shipments.update(shipment)
+
+        if status == ShipmentStatus.IN_TRANSIT:
+            order.mark_in_transit()
+            self._system.orders.update(order)
+        elif status == ShipmentStatus.DELIVERED:
+            order.mark_delivered()
+            self._system.orders.update(order)
+
+            assignment = self._system.assignments.get_or_raise(shipment.assignment_id)
+            vehicle = self._system.vehicles.get_or_raise(assignment.vehicle_id)
+            driver = self._system.drivers.get_or_raise(assignment.driver_id)
+            vehicle.release()
+            driver.release()
+            self._system.vehicles.update(vehicle)
+            self._system.drivers.update(driver)
+        elif status == ShipmentStatus.CANCELLED:
+            order.cancel()
+            self._system.orders.update(order)
+
+            assignment = self._system.assignments.get_or_raise(shipment.assignment_id)
+            vehicle = self._system.vehicles.get_or_raise(assignment.vehicle_id)
+            driver = self._system.drivers.get_or_raise(assignment.driver_id)
+            vehicle.release()
+            driver.release()
+            self._system.vehicles.update(vehicle)
+            self._system.drivers.update(driver)
+
+        return update
 
     def get_assignment(self, assignment_id: str) -> VehicleAssignment:
         """Return an assignment.
@@ -128,19 +238,37 @@ class AssignmentController:
         Raises:
             NotFoundError: If it does not exist.
         """
-        raise NotImplementedError("T22 -- Member B")
+        return self._system.assignments.get_or_raise(assignment_id)
 
     def list_pending_approvals(self, branch_id: str | None = None) -> list[VehicleAssignment]:
         """Return assignments awaiting a decision -- the manager's approval queue."""
-        raise NotImplementedError("T22 -- Member B")
+        assignments = self._system.assignments.find(
+            lambda a: a.status == AssignmentStatus.PENDING_APPROVAL
+        )
+        if branch_id:
+            filtered = []
+            for a in assignments:
+                order = self._system.orders.get(a.order_id)
+                if order and order.branch_id == branch_id:
+                    filtered.append(a)
+            assignments = filtered
+        return sorted(assignments, key=lambda a: a.requested_at, reverse=True)
 
     def get_shipment_for_order(self, order_id: str) -> Shipment | None:
         """Return the shipment executing an order, or None if none has been created."""
-        raise NotImplementedError("T22 -- Member B")
+        return self._system.shipments.find_one(lambda s: s.order_id == order_id)
 
     def list_shipments(self, branch_id: str | None = None) -> list[Shipment]:
         """Return shipments, newest first, optionally restricted to one branch."""
-        raise NotImplementedError("T22 -- Member B")
+        shipments = self._system.shipments.list_all()
+        if branch_id:
+            filtered = []
+            for s in shipments:
+                order = self._system.orders.get(s.order_id)
+                if order and order.branch_id == branch_id:
+                    filtered.append(s)
+            shipments = filtered
+        return sorted(shipments, key=lambda s: s.created_at, reverse=True)
 
     def _now(self) -> datetime:
         """Return the current time. Overridable in tests -- see `OrderController._now`."""

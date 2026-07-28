@@ -1,0 +1,57 @@
+{# BA1 Order - order list. Owner: Member B (T21). #}
+{% extends "base.html" %}
+
+{% block title %}Orders{% endblock %}
+
+{% block content %}
+<section class="card">
+  <h1>Orders</h1>
+  <p class="muted">
+    Shipment orders for your branch.
+    <a href="{{ url_for('order.place_order') }}" class="btn btn-primary" style="margin-left: 1rem;">Place new order</a>
+    <a href="{{ url_for('order.request_quotation') }}" class="btn" style="margin-left: 0.5rem;">Request quote</a>
+  </p>
+</section>
+
+<section class="card">
+  {% if orders %}
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Order ID</th>
+            <th>Customer</th>
+            <th>Created</th>
+            <th>Pickup City</th>
+            <th>Delivery City</th>
+            <th class="numeric">Weight (kg)</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for order in orders %}
+            <tr>
+              <td><a href="{{ url_for('order.order_detail', order_id=order.id) }}"><strong>{{ order.id }}</strong></a></td>
+              <td>
+                {% set customer = customers.get(order.customer_id) %}
+                {{ customer.company_name if customer else order.customer_id }}
+              </td>
+              <td>{{ order.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+              <td>{{ order.pickup_address.city }}</td>
+              <td>{{ order.delivery_address.city }}</td>
+              <td class="numeric">{{ "{:,.1f}".format(order.cargo.weight_kg) }}</td>
+              <td><span class="pill pill-{{ order.status.value }}">{{ order.status.label }}</span></td>
+              <td>
+                <a class="btn" href="{{ url_for('order.order_detail', order_id=order.id) }}">View</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted">No orders found.</p>
+  {% endif %}
+</section>
+{% endblock %}

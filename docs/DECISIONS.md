@@ -337,10 +337,25 @@ genuine consequence of implementation, which is precisely the kind of change Par
 
 ---
 
+## DD-14 — Rejected assignments release resources
+
+**Resolves dossier item DD-14.** Status: `DECIDED`. Part I heading: responsibilities.
+
+**Context.** When a vehicle assignment is rejected by a manager, the reserved vehicle and driver must be released back to the `AVAILABLE` status. If they are not released, they will remain permanently locked in the `ASSIGNED` status and can never be used for other orders, silently shrinking the available fleet.
+
+**Alternatives.**
+1. *Keep them reserved.* Staff would have to manually edit the vehicle and driver status files or reset the database. This is a severe usability flaw.
+2. *Automatically release them on rejection.* When the manager rejects the assignment, the system automatically transitions the status of both the vehicle and driver back to `AVAILABLE`.
+
+**Decision.** Alternative 2. In `AssignmentController.reject_assignment`, after transitioning the assignment status to `REJECTED`, we call `vehicle.release()` and `driver.release()` and update their respective repositories.
+
+**Justification.** Single Responsibility and Information Expert. The controller coordinates the workflow while the entities own their state transitions. Releasing the resources automatically prevents resource leaks and guarantees the system's operational consistency.
+
+---
+
 ## OPEN — carried into implementation
 
 | ID | Question | Blocked on | Owner |
 |----|----------|-----------|-------|
 | DD-12 | Does the quotation formula need distance? The A1 SRS is not explicit; currently priced on weight, volume and vehicle type only. | Confirm against A1 SRS | A |
-| DD-14 | Does a rejected `VehicleAssignment` release the vehicle and driver back to `AVAILABLE`? The BA2 contract assumes yes, and the docstring says so. | Confirm when BA2 is built | B |
 | DD-16 | A failed payment is persisted as part of the audit trail rather than discarded. Correct for auditing, but it means `payments.json` accumulates failures. Revisit only if it clutters the demonstration. | Review at integration | A |

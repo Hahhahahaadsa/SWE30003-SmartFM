@@ -1,0 +1,120 @@
+{# BA1 Order - order detail. Owner: Member B (T21). #}
+{% extends "base.html" %}
+
+{% block title %}Order {{ order.id }}{% endblock %}
+
+{% block content %}
+<section class="card">
+  <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
+    <div>
+      <h1>Order {{ order.id }}</h1>
+      <p class="muted">Placed on {{ order.created_at.strftime('%Y-%m-%d %H:%M') }} by branch {{ branch.name if branch else order.branch_id }}</p>
+    </div>
+    <div>
+      <span class="pill pill-{{ order.status.value }}" style="font-size: 1rem; padding: 0.5rem 1rem;">{{ order.status.label }}</span>
+    </div>
+  </div>
+</section>
+
+<div class="area-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; margin-bottom: 1.5rem;">
+  <section class="card" style="margin-bottom: 0;">
+    <h2>Customer Details</h2>
+    {% if customer %}
+      <p><strong>{{ customer.company_name }}</strong></p>
+      <p>Contact: {{ customer.contact_name }}</p>
+      <p>Email: {{ customer.email }}</p>
+      <p>Phone: {{ customer.phone }}</p>
+      <p class="muted">Billing Address: {{ customer.address.single_line }}</p>
+    {% else %}
+      <p class="muted">Customer not found.</p>
+    {% endif %}
+  </section>
+
+  <section class="card" style="margin-bottom: 0;">
+    <h2>Cargo Specifications</h2>
+    <p><strong>{{ order.cargo.description }}</strong></p>
+    <p>Weight: {{ "{:,.1f}".format(order.cargo.weight_kg) }} kg</p>
+    <p>Volume: {{ "{:,.2f}".format(order.cargo.total_volume_m3) }} m³</p>
+    <p>Quantity: {{ order.cargo.quantity }}</p>
+    <p>
+      {% if order.cargo.fragile %}<span class="pill pill-failed">Fragile</span>{% endif %}
+      {% if order.cargo.hazardous %}<span class="pill pill-failed">Hazardous</span>{% endif %}
+      {% if order.cargo.requires_refrigeration %}<span class="pill pill-unpaid">Refrigerated</span>{% endif %}
+    </p>
+  </section>
+</div>
+
+<div class="area-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; margin-bottom: 1.5rem;">
+  <section class="card" style="margin-bottom: 0;">
+    <h2>Pickup Address</h2>
+    <p>{{ order.pickup_address.single_line }}</p>
+  </section>
+
+  <section class="card" style="margin-bottom: 0;">
+    <h2>Delivery Address</h2>
+    <p>{{ order.delivery_address.single_line }}</p>
+  </section>
+</div>
+
+{% if quotation %}
+<section class="card">
+  <h2>Quotation Details</h2>
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+    <div>
+      <p>Quoted Cost: <strong>{{ "{:,.0f}".format(quotation.estimated_cost_vnd) }} ₫</strong></p>
+      <p>Vehicle Type Needed: {{ quotation.vehicle_type.name }} ({{ quotation.vehicle_type.code }})</p>
+      <p class="muted">Valid until: {{ quotation.valid_until.strftime('%Y-%m-%d %H:%M') }}</p>
+    </div>
+    <div>
+      {% if order.status.value == 'quoted' %}
+        <form method="post" action="{{ url_for('order.confirm_order', order_id=order.id) }}" style="display: inline;">
+          <button type="submit" class="btn btn-primary">Confirm Order &amp; Raise Invoice</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% if invoice %}
+<section class="card">
+  <h2>Invoice Details</h2>
+  <p>Invoice ID: <a href="{{ url_for('payment.invoice_detail', invoice_id=invoice.id) }}"><strong>{{ invoice.id }}</strong></a></p>
+  <p>Billed Amount: {{ "{:,.0f}".format(invoice.billed_amount_vnd) }} ₫</p>
+  <p>Paid Amount: {{ "{:,.0f}".format(invoice.amount_paid_vnd) }} ₫</p>
+  <p>Outstanding Balance: <strong>{{ "{:,.0f}".format(invoice.balance_vnd) }} ₫</strong></p>
+  <p>Status: <span class="pill pill-{{ invoice.status.value }}">{{ invoice.status.label }}</span></p>
+  {% if not invoice.is_settled and invoice.status.value != 'cancelled' %}
+    <a href="{{ url_for('payment.pay_invoice', invoice_id=invoice.id) }}" class="btn btn-primary">Pay Invoice</a>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if shipment %}
+<section class="card">
+  <h2>Shipment Tracking</h2>
+  <p>Shipment ID: <a href="{{ url_for('assignment.shipment_detail', shipment_id=shipment.id) }}"><strong>{{ shipment.id }}</strong></a></p>
+  <p>Status: <span class="pill pill-{{ shipment.status.value }}">{{ shipment.status.label }}</span></p>
+  <p>Scheduled Pickup: {{ shipment.schedule.pickup_at.strftime('%Y-%m-%d %H:%M') }}</p>
+  <p>Scheduled Delivery: {{ shipment.schedule.delivery_at.strftime('%Y-%m-%d %H:%M') }}</p>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>Actions</h2>
+  {% if order.status.value in ('draft', 'quoted') %}
+    <a href="{{ url_for('order.edit_cargo', order_id=order.id) }}" class="btn">Edit Cargo</a>
+  {% endif %}
+
+  {% if order.status.value == 'confirmed' %}
+    <a href="{{ url_for('assignment.assign_resources', order_id=order.id) }}" class="btn btn-primary">Assign Vehicle &amp; Driver</a>
+  {% endif %}
+
+  {% if order.is_cancellable %}
+    <form method="post" action="{{ url_for('order.cancel_order', order_id=order.id) }}" style="display: inline;" onsubmit="return confirm('Are you sure you want to cancel this order?');">
+      <button type="submit" class="btn btn-danger">Cancel Order</button>
+    </form>
+  {% endif %}
+  <a href="{{ url_for('order.list_orders') }}" class="btn btn-link">Back to list</a>
+</section>
+{% endblock %}

@@ -1,0 +1,57 @@
+{# BA2 Assignment - assign resources form. Owner: Member B (T23). #}
+{% extends "base.html" %}
+
+{% block title %}Assign Resources - Order {{ order.id }}{% endblock %}
+
+{% block content %}
+<section class="card card-narrow" style="max-width: 500px;">
+  <h1>Assign Resources</h1>
+  <p class="muted">Pair a vehicle and driver for order <strong>{{ order.id }}</strong> (Customer: {{ customer.company_name if customer else order.customer_id }}).</p>
+  <p class="muted" style="margin-top: 0.5rem;">
+    Cargo specifications: {{ "{:,.1f}".format(order.cargo.weight_kg) }} kg, {{ "{:,.2f}".format(order.cargo.total_volume_m3) }} m³,
+    {% if order.cargo.fragile %}fragile,{% endif %}
+    {% if order.cargo.hazardous %}hazardous,{% endif %}
+    {% if order.cargo.requires_refrigeration %}requires refrigeration,{% endif %}
+    qty: {{ order.cargo.quantity }}.
+  </p>
+
+  {% if error %}
+    <p class="form-error" role="alert">{{ error.message }}</p>
+  {% endif %}
+
+  <form method="post" novalidate>
+    <div class="field {% if error and error.field == 'vehicle_id' %}has-error{% endif %}">
+      <label for="vehicle_id">Available Vehicle <span class="required">*</span></label>
+      <select id="vehicle_id" name="vehicle_id" required>
+        <option value="" disabled {% if not submitted.get('vehicle_id') %}selected{% endif %}>Select a vehicle...</option>
+        {% for v in available_vehicles %}
+          <option value="{{ v.id }}" {% if submitted.get('vehicle_id') == v.id %}selected{% endif %}>
+            {{ v.registration_number }} - {{ v.vehicle_type.name }} (max pay: {{ "{:,.0f}".format(v.vehicle_type.max_payload_kg) }} kg)
+          </option>
+        {% endfor %}
+      </select>
+      {% if not available_vehicles %}
+        <p class="form-error" style="background: none; border: none; padding: 0.25rem 0; font-size: 0.85rem;">No available vehicles at this branch can carry this cargo!</p>
+      {% endif %}
+    </div>
+
+    <div class="field {% if error and error.field == 'driver_id' %}has-error{% endif %}">
+      <label for="driver_id">Available Driver <span class="required">*</span></label>
+      <select id="driver_id" name="driver_id" required>
+        <option value="" disabled {% if not submitted.get('driver_id') %}selected{% endif %}>Select a driver...</option>
+        {% for d in available_drivers %}
+          <option value="{{ d.id }}" {% if submitted.get('driver_id') == d.id %}selected{% endif %}>
+            {{ d.full_name }} (licence: {{ d.licence_number }})
+          </option>
+        {% endfor %}
+      </select>
+      {% if not available_drivers %}
+        <p class="form-error" style="background: none; border: none; padding: 0.25rem 0; font-size: 0.85rem;">No available drivers at this branch!</p>
+      {% endif %}
+    </div>
+
+    <button type="submit" class="btn btn-primary" style="margin-top: 1rem;" {% if not available_vehicles or not available_drivers %}disabled{% endif %}>Propose Assignment</button>
+    <a class="btn" href="{{ url_for('assignment.queue') }}" style="margin-top: 1rem;">Cancel</a>
+  </form>
+</section>
+{% endblock %}

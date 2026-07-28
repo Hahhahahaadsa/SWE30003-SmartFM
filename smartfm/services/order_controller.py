@@ -23,7 +23,10 @@ from __future__ import annotations
 from datetime import datetime
 from typing import TYPE_CHECKING
 
+from smartfm.core.errors import ConflictError
+from smartfm.core.validation import Validator
 from smartfm.domain.entities import Customer, Invoice, Order, Quotation
+from smartfm.domain.enums import OrderStatus
 from smartfm.domain.value_objects import Address, Cargo
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
@@ -52,7 +55,16 @@ class OrderController:
             NotFoundError: If the customer does not exist.
             ValidationError: If no vehicle in the fleet can carry the cargo.
         """
-        raise NotImplementedError("T20 -- Member B")
+        self._system.customers.get_or_raise(customer_id)
+        quotation_id = self._system.quotations.next_id()
+        quotation = Quotation.create(
+            entity_id=quotation_id,
+            customer_id=customer_id,
+            cargo=cargo,
+            now=self._now(),
+        )
+        self._system.quotations.add(quotation)
+        return quotation
 
     def find_or_create_customer(
         self,
@@ -68,7 +80,21 @@ class OrderController:
         must still reference a persisted customer. Matching on email because it is the one field a
         corporate contact will reproduce identically.
         """
-        raise NotImplementedError("T20 -- Member B")
+        valid_email = Validator.email(email)
+        existing = self._system.customers.find_one(lambda c: c.email == valid_email)
+        if existing is not None:
+            return existing
+
+        customer = Customer(
+            entity_id=self._system.customers.next_id(),
+            company_name=company_name,
+            contact_name=contact_name,
+            email=valid_email,
+            phone=phone,
+            address=address,
+        )
+        self._system.customers.add(customer)
+        return customer
 
     def place_order(
         self,
@@ -88,7 +114,30 @@ class OrderController:
         Raises:
             NotFoundError: If the customer or branch does not exist.
         """
-        raise NotImplementedError("T20 -- Member B")
+        self._system.customers.get_or_raise(customer_id)
+        self._system.branches.get_or_raise(branch_id)
+        if handled_by_user_id:
+            self._system.users.get_or_raise(handled_by_user_id)
+
+        status = OrderStatus.DRAFT
+        if quotation_id:
+            self._system.quotations.get_or_raise(quotation_id)
+            status = OrderStatus.QUOTED
+
+        order = Order(
+            entity_id=self._system.orders.next_id(),
+            customer_id=customer_id,
+            branch_id=branch_id,
+            cargo=cargo,
+            pickup_address=pickup_address,
+            delivery_address=delivery_address,
+            created_at=self._now(),
+            quotation_id=quotation_id,
+            handled_by_user_id=handled_by_user_id,
+            status=status,
+        )
+        self._system.orders.add(order)
+        return order
 
     def confirm_order(self, order_id: str) -> Invoice:
         """Confirm an order and raise its invoice.
@@ -101,7 +150,25 @@ class OrderController:
             NotFoundError: If the order or its quotation does not exist.
             ConflictError: Unless the order is in `QUOTED`.
         """
-        raise NotImplementedError("T20 -- Member B")
+        order = self._system.orders.get_or_raise(order_id)
+        if not order.quotation_id:
+            raise ConflictError(f"Order {order_id} has no quotation and cannot be confirmed.")
+
+        quotation = self._system.quotations.get_or_raise(order.quotation_id)
+
+        invoice = Invoice(
+            entity_id=self._system.invoices.next_id(),
+            order_id=order.id,
+            customer_id=order.customer_id,
+            billed_amount_vnd=quotation.estimated_cost_vnd,
+            issued_at=self._now(),
+        )
+
+        order.confirm(invoice.id)
+
+        self._system.invoices.add(invoice)
+        self._system.orders.update(order)
+        return invoice
 
     def update_order_cargo(self, order_id: str, cargo: Cargo) -> Order:
         """Replace an unconfirmed order's cargo and discard the stale quotation.
@@ -112,7 +179,10 @@ class OrderController:
         Raises:
             ConflictError: If the order has already been confirmed.
         """
-        raise NotImplementedError("T20 -- Member B")
+        order = self._system.orders.get_or_raise(order_id)
+        order.update_cargo(cargo)
+        self._system.orders.update(order)
+        return order
 
     def cancel_order(self, order_id: str) -> Order:
         """Cancel an order, and its invoice if one was raised and nothing has been paid.
@@ -121,7 +191,17 @@ class OrderController:
             ConflictError: If the order is already delivered or cancelled, or its invoice is
                 part-paid.
         """
-        raise NotImplementedError("T20 -- Member B")
+        order = self._system.orders.get_or_raise(order_id)
+        order.cancel()
+
+        if order.invoice_id:
+            invoice = self._system.invoices.get(order.invoice_id)
+            if invoice:
+                invoice.cancel()
+                self._system.invoices.update(invoice)
+
+        self._system.orders.update(order)
+        return order
 
     def get_order(self, order_id: str) -> Order:
         """Return an order.
@@ -129,11 +209,14 @@ class OrderController:
         Raises:
             NotFoundError: If it does not exist.
         """
-        raise NotImplementedError("T20 -- Member B")
+        return self._system.orders.get_or_raise(order_id)
 
     def list_orders(self, branch_id: str | None = None) -> list[Order]:
         """Return orders, newest first, optionally restricted to one branch."""
-        raise NotImplementedError("T20 -- Member B")
+        orders = self._system.orders.list_all()
+        if branch_id:
+            orders = [o for o in orders if o.branch_id == branch_id]
+        return sorted(orders, key=lambda o: o.created_at, reverse=True)
 
     def list_confirmed_unassigned(self, branch_id: str | None = None) -> list[Order]:
         """Return confirmed orders with no approved assignment yet.
@@ -142,7 +225,10 @@ class OrderController:
         through repositories rather than by calling `AssignmentController`, which is what keeps the
         two areas independently deployable (IMPLEMENTATION_PLAN Sec.3).
         """
-        raise NotImplementedError("T20 -- Member B")
+        orders = self._system.orders.find(lambda o: o.status == OrderStatus.CONFIRMED)
+        if branch_id:
+            orders = [o for o in orders if o.branch_id == branch_id]
+        return sorted(orders, key=lambda o: o.created_at, reverse=True)
 
     def _now(self) -> datetime:
         """Return the current time.
