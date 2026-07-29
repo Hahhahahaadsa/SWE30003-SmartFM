@@ -24,12 +24,11 @@ from smartfm.services.smartfm_system import SmartFMSystem
 
 blueprint = Blueprint("reporting", __name__)
 
-_REPORT_VIEWERS = (
-    Role.BRANCH_MANAGER,
-    Role.FLEET_MANAGER,
-    Role.HEAD_OFFICE_MANAGER,
-    Role.ADMINISTRATOR,
-)
+# Derived from the enum rather than listed here. `Role.can_view_reports` is the single authority
+# on who may read management information, and the navigation templates already ask it directly --
+# restating the roles would let the guard and the menu drift apart, so a role could be shown a link
+# it is then refused at.
+_REPORT_VIEWERS = tuple(role for role in Role if role.can_view_reports)
 
 
 @blueprint.route("/", methods=["GET", "POST"])
