@@ -137,26 +137,44 @@ Key behaviour: the amount is checked against the invoice balance **before** the 
 **The reporting UI (T27) is still to build** — the service returns `Report` objects that nothing
 renders yet except the dashboard tiles.
 
-### NOT DONE — BA1, BA2, and the reporting UI
+### Task board
 
-**This is what stands between the current state and a submittable implementation.**
+> **Caveat.** The rest of this document still describes the state at the end of M1 and has not been
+> re-swept since. Where it and this table disagree, this table is right. A full refresh belongs
+> with T40, when the same material is rewritten for Part I of the report.
 
-| Task | What | Files | Owner | Blocked by |
-|------|------|-------|-------|-----------|
-| **T20** | `OrderController` — 9 stub methods | `services/order_controller.py` | B | Nothing |
-| **T21** | Order routes + templates | `api/order_routes.py`, `web/templates/order/` | B | T20 |
-| **T22** | `AssignmentController` — 10 stub methods | `services/assignment_controller.py` | B | Nothing (seeded orders exist) |
-| **T23** | Assignment routes + templates | `api/assignment_routes.py`, `web/templates/assignment/` | B | T22 |
-| **T27** | Reporting routes + templates | `api/reporting_routes.py`, `web/templates/reporting/` | C | Nothing — T26 is done |
-| **T30** | Integration — register remaining blueprints, unify nav | `app.py`, `base.html`, `home.html` | A | T21, T23, T27 |
-| **T31** | Cross-area scenario tests | `tests/test_scenarios.py` | A + B | T30 |
-| **T32** | Validation hardening, error pages | templates, routes | C + B | T31 |
-| **T33** | Coding-standard pass, README final | all | A | T31 |
-| **T34** | **Demonstration evidence (30 pts)** | `evidence/` | C + B | T32 |
-| **T40** | Part I — detailed design + justification (30 pts) | report | A | T30 |
-| **T41** | Parts II & III — A2 quality + lessons (30 pts) | report | B | ongoing |
+**Implementation is complete; what remains is evidence and the report.**
+
+| Task | What | Files | Owner | State |
+|------|------|-------|-------|-------|
+| **T20** | `OrderController` | `services/order_controller.py` | B | Done |
+| **T21** | Order routes + templates | `api/order_routes.py`, `web/templates/order/` | B | Done |
+| **T22** | `AssignmentController` | `services/assignment_controller.py` | B | Done |
+| **T23** | Assignment routes + templates | `api/assignment_routes.py`, `web/templates/assignment/` | B | Done |
+| **T27** | Reporting routes + templates | `api/reporting_routes.py`, `web/templates/reporting/` | C | Done |
+| **T30** | Integration — all blueprints registered, nav unified | `app.py`, `base.html`, `home.html` | A | Done |
+| **T31** | Cross-area scenario tests | `tests/test_scenarios.py` | A + B | Done — 22 scenario tests at controller and web level; found and fixed the missing approval route guard (DD-18) |
+| **T32** | Validation hardening, error pages | templates, routes | C + B | **Next.** See "Known gaps" below for the two defects T31 surfaced |
+| **T33** | Coding-standard pass, README final | all | A | Done — `black` and `flake8` clean, docstring rule stated in the README, README status refreshed |
+| **T34** | **Demonstration evidence (30 pts)** | `evidence/` | C + B | Blocked on T32 |
+| **T40** | Part I — detailed design + justification (30 pts) | report | A | Material in `DECISIONS.md`; prose outstanding |
+| **T41** | Parts II & III — A2 quality + lessons (30 pts) | report | B | Ongoing |
 | **T42** | Part IV — architecture style (10 pts) | report | A | `docs/ARCHITECTURE.md` drafted |
-| **T43** | Cover sheet + contribution document | forms | C | — |
+| **T43** | Cover sheet + contribution document | forms | C | Outstanding |
+
+### Known gaps — found by T31, left for T32
+
+Neither is a correctness bug in the domain; both will show up in the T34 demonstration if left.
+
+1. **A report period that ends today excludes today's work.** `<input type="date">` submits a bare
+   date, `Validator.iso_datetime` widens it to midnight, and `ReportingController._within` is
+   inclusive of that midnight — so an invoice raised at 14:00 today falls outside a period ending
+   today. Selecting today→today is rejected outright, since the period must be non-empty. Fix by
+   widening the end bound to the end of its day in `reporting_routes.index`. Owner C + A.
+2. **A confirmed order stays in "awaiting assignment" after an assignment is proposed.**
+   `list_confirmed_unassigned` filters on order status, which only advances on *approval*, so the
+   order appears in both queue sections at once and a second assignment can be proposed against it
+   with a different vehicle. Filter out orders that already have a pending assignment. Owner B.
 
 ### Deliberately NOT done, and why
 

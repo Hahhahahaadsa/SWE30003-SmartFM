@@ -1,7 +1,8 @@
 {# Dashboard. Owner: Member C (T10).
 
-   The area cards are commented out until each area's blueprint exists, so the page never links to a
-   route that has not been registered. Uncomment your card as part of your area's PR. #}
+   All four area cards are live as of T30 -- every blueprint they link to is registered. A card is
+   only rendered for a route the signed-in role may actually open, so the page has no dead links:
+   the reports card asks `can_view_reports`, matching the guard on the route itself. #}
 {% extends "base.html" %}
 
 {% block title %}Dashboard{% endblock %}

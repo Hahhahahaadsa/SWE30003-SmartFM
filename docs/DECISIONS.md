@@ -411,6 +411,51 @@ is why the divergence is commented at the call site and recorded here.
 
 ---
 
+## DD-18 — The assignment approval route carries `@roles_required`, restoring DD-15b's premise
+
+**Raised during T31 cross-area scenario testing.** Status: `DECIDED`. Part I heading: dynamic
+behaviour / responsibilities.
+
+**Context.** DD-15b argues that reporting is guarded at the route *only* by contrasting it with
+assignment approval, which it describes as guarded "on the entity as well as at the route". The
+first web scenario test written against that claim found it was half true: `VehicleAssignment`
+enforced the role, but `assignment_routes.approve` carried only `@login_required`. Worse, the
+route's own `except DomainError` caught the entity's `AuthorizationError` and re-rendered the
+approval form with a flash message and **HTTP 200**. The assignment was correctly left
+`PENDING_APPROVAL` — no invariant was broken — but the response told the browser the request had
+succeeded, and any caller reading the status code would have believed it.
+
+**Alternatives.**
+1. *Leave the route unguarded and let the entity refuse.* The data stays correct, and the user does
+   see a message. But the status code lies, `/reject` had the same hole, and a staff member could
+   open an approval form they can never submit.
+2. *Stop catching `DomainError` in this route,* letting the central handler in `app.py` map the
+   error to 403. Fixes the status code with a one-line deletion, but also stops the *validation*
+   errors (a malformed pickup time) from re-rendering the form with the user's input preserved,
+   which is the behaviour `payment.pay_invoice` established and the A1 SRS usability requirements
+   ask for.
+3. *Add `@roles_required(*_APPROVER_ROLES)` at the route boundary,* keeping the entity guard.
+
+**Decision.** Alternative 3, on `approve` and `reject` alike. The role tuple is derived from
+`Role.can_approve_assignments` rather than listed, exactly as `reporting_routes` derives its
+viewers, so the guard, the entity and `queue.html`'s conditional link cannot drift apart.
+
+**Justification.** Authorisation and validation are different failures and deserve different
+handling: "you may not do this" is final and belongs at the boundary, while "you typed this wrong"
+is recoverable and belongs in the form. Alternative 2 collapses the two. Guarding the route also
+means the form is never rendered to someone who cannot submit it, which is the same no-dead-links
+rule the reporting navigation already follows. The entity check stays as defence in depth — it is
+what makes the invariant true for *every* caller, not just HTTP ones, which is the whole argument
+of DD-09.
+
+**Trade-off accepted.** The rule is now stated twice, in the entity and on the route, so a future
+role change must be made in one place — the enum — and both read it from there. That is the cost of
+defence in depth, paid deliberately rather than by accident.
+
+**Consequence for DD-15b.** Its reasoning is unchanged and its premise is now accurate.
+
+---
+
 ## OPEN — carried into implementation
 
 | ID | Question | Blocked on | Owner |

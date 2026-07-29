@@ -100,6 +100,7 @@ def _register_error_handlers(app: Flask) -> None:
 
     @app.errorhandler(DomainError)
     def handle_domain_error(error: DomainError):
+        """Render any domain failure at the status code its class declares."""
         if isinstance(error, AuthenticationError):
             flash(error.message, "error")
             return redirect(url_for("auth.login", next=request.path))
@@ -109,10 +110,12 @@ def _register_error_handlers(app: Flask) -> None:
 
     @app.errorhandler(404)
     def handle_not_found(error):  # noqa: ARG001 - Flask requires the parameter
+        """Render the error page for an unrouted URL."""
         return render_template("error.html", error=None, message="Page not found."), 404
 
     @app.errorhandler(500)
     def handle_server_error(error):  # noqa: ARG001 - Flask requires the parameter
+        """Render the error page for an unhandled exception, without leaking the traceback."""
         return (
             render_template(
                 "error.html",
@@ -132,6 +135,7 @@ def _register_template_context(app: Flask) -> None:
 
     @app.context_processor
     def inject_user() -> dict[str, object]:
+        """Add `current_user` and `is_authenticated` to every template's context."""
         return {
             "current_user": current_user(),
             "is_authenticated": SessionManager.is_authenticated(),

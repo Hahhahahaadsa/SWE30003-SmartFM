@@ -1,6 +1,14 @@
 """BA2 -- Vehicle & Driver Assignment, and Shipment tracking routes.
 
-Owner: Member B (T23).
+Owner: Member B (T23). Approval guard added by Member A at T31.
+
+Approving or rejecting an assignment is restricted to the roles for which
+`Role.can_approve_assignments` is true. The guard sits at the route boundary *and* inside
+`VehicleAssignment.approve`, which is what DD-09 asks for: the entity owns the invariant so it
+cannot be bypassed by another caller, and the route states the same rule in the place that decides
+the HTTP status. Without the route guard the entity's refusal was caught by this module's own
+`except DomainError` and re-rendered as a 200 -- the assignment was correctly left pending, but the
+response claimed success.
 """
 
 from __future__ import annotations
@@ -8,13 +16,18 @@ from __future__ import annotations
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 
 from smartfm.core.errors import DomainError
-from smartfm.core.session import current_user, login_required
+from smartfm.core.session import current_user, login_required, roles_required
 from smartfm.core.validation import Validator
-from smartfm.domain.enums import ShipmentStatus
+from smartfm.domain.enums import Role, ShipmentStatus
 from smartfm.domain.value_objects import Schedule
 from smartfm.services.smartfm_system import SmartFMSystem
 
 blueprint = Blueprint("assignment", __name__)
+
+# Derived from the enum rather than listed here, for the same reason as `reporting_routes`:
+# `Role.can_approve_assignments` is the single authority, and `queue.html` already asks it directly
+# when deciding whether to offer the approve link. A second list would let the two drift apart.
+_APPROVER_ROLES = tuple(role for role in Role if role.can_approve_assignments)
 
 
 @blueprint.route("/queue")
@@ -96,9 +109,9 @@ def assign_resources(order_id: str):
 
 
 @blueprint.route("/assignment/<assignment_id>/approve", methods=["GET", "POST"])
-@login_required
+@roles_required(*_APPROVER_ROLES)
 def approve(assignment_id: str):
-    """Approve assignment form and action."""
+    """Approve assignment form and action. Managers only (A2 assumption A6)."""
     system = SmartFMSystem.instance()
     user = current_user()
     assignment = system.assignment_controller.get_assignment(assignment_id)
@@ -140,9 +153,9 @@ def approve(assignment_id: str):
 
 
 @blueprint.route("/assignment/<assignment_id>/reject", methods=["POST"])
-@login_required
+@roles_required(*_APPROVER_ROLES)
 def reject(assignment_id: str):
-    """Reject assignment."""
+    """Reject assignment. Managers only -- rejecting is a decision, like approving."""
     system = SmartFMSystem.instance()
     user = current_user()
     reason = Validator.required_text(request.form.get("reason"), "Rejection reason")
