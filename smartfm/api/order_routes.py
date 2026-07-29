@@ -8,9 +8,8 @@ from __future__ import annotations
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 
 from smartfm.core.errors import DomainError
-from smartfm.core.session import login_required, current_user
+from smartfm.core.session import current_user, login_required
 from smartfm.core.validation import Validator
-from smartfm.domain.enums import OrderStatus
 from smartfm.domain.value_objects import Address, Cargo
 from smartfm.services.smartfm_system import SmartFMSystem
 
@@ -21,7 +20,9 @@ def _parse_address(form: dict[str, str], prefix: str) -> Address:
     return Address(
         street=Validator.required_text(form.get(f"{prefix}_street"), f"{prefix.title()} street"),
         ward=Validator.required_text(form.get(f"{prefix}_ward"), f"{prefix.title()} ward"),
-        district=Validator.required_text(form.get(f"{prefix}_district"), f"{prefix.title()} district"),
+        district=Validator.required_text(
+            form.get(f"{prefix}_district"), f"{prefix.title()} district"
+        ),
         city=Validator.required_text(form.get(f"{prefix}_city"), f"{prefix.title()} city"),
     )
 

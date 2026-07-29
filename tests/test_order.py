@@ -8,8 +8,7 @@ from __future__ import annotations
 import pytest
 
 from smartfm.core.errors import ConflictError, NotFoundError, ValidationError
-from smartfm.domain.enums import OrderStatus, InvoiceStatus, PaymentMethodType
-from smartfm.domain.value_objects import Address, Cargo
+from smartfm.domain.enums import InvoiceStatus, OrderStatus, PaymentMethodType
 from tests.conftest import make_address, make_cargo
 
 
@@ -43,15 +42,21 @@ class TestRequestQuotation:
 
 class TestFindOrCreateCustomer:
     def test_returns_existing_customer_by_email(self, orders, system):
-        # CUS-0001 has contact@swinsoft.vn in seed data
-        company_name = "Swinsoft Consulting"
-        contact_name = "Nguyen Van A"
-        email = "contact@swinsoft.vn"
-        phone = "+84 28 0000 0000"
-        address = make_address()
+        # Read the address off the seed rather than hard-coding it: the point of the test is that
+        # a matching email returns the existing record, not what that email happens to be.
+        seeded = system.customers.get_or_raise("CUS-0001")
+        before = system.customers.count()
 
-        cust = orders.find_or_create_customer(company_name, contact_name, email, phone, address)
-        assert cust.id == "CUS-0001"
+        cust = orders.find_or_create_customer(
+            company_name="Different Trading Name Ltd",
+            contact_name="A Different Contact",
+            email=seeded.email.upper(),  # matching is case-insensitive via Validator.email
+            phone="+84 28 0000 0000",
+            address=make_address(),
+        )
+
+        assert cust.id == seeded.id
+        assert system.customers.count() == before, "a matched customer must not be duplicated"
 
     def test_creates_new_customer(self, orders, system):
         company_name = "New Company Ltd"
@@ -246,8 +251,7 @@ class TestCancelOrder:
 
         # Process a partial payment
         system.payment_controller.process_payment(
-            invoice.id, 50000.0, PaymentMethodType.CASH,
-            {"received_by": "Manager"}
+            invoice.id, 50000.0, PaymentMethodType.CASH, {"received_by": "Manager"}
         )
 
         with pytest.raises(ConflictError):

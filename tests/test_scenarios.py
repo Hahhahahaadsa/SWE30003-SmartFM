@@ -9,20 +9,22 @@ Covers the four verification scenarios end-to-end:
 
 from __future__ import annotations
 
-import pytest
+from datetime import datetime, timedelta
 
 from smartfm.domain.enums import (
     AssignmentStatus,
+    DriverStatus,
     InvoiceStatus,
     OrderStatus,
     PaymentMethodType,
     PaymentStatus,
     ShipmentStatus,
     VehicleStatus,
-    DriverStatus,
 )
 from smartfm.domain.value_objects import Schedule
 from tests.conftest import at, make_address, make_cargo
+
+MANAGER_ID = "USR-0004"  # hcm.manager, the seeded Branch Manager
 
 
 def test_end_to_end_logistics_workflow(system):
@@ -98,7 +100,7 @@ def test_end_to_end_logistics_workflow(system):
     schedule = Schedule(pickup_at=at(2, 8), delivery_at=at(2, 18))
     shipment = asg_ctrl.approve_assignment(
         assignment_id=asg.id,
-        approver_user_id="USR-0002",  # seeded branch manager
+        approver_user_id=MANAGER_ID,
         schedule=schedule,
     )
 
@@ -115,7 +117,7 @@ def test_end_to_end_logistics_workflow(system):
     card_details = {
         "card_holder": "Tran Van A",
         "card_number": "4111111111111111",
-        "expiry": "12/28"
+        "expiry": "12/28",
     }
     payment = pay_ctrl.process_payment(
         invoice_id=invoice.id,
@@ -146,15 +148,25 @@ def test_end_to_end_logistics_workflow(system):
     # SCENARIO 4: Reporting & Statistics
     # =========================================================================
 
+    # The period must bracket the wall clock, not a fixed date: `at()` pins the *scheduled* times
+    # so the assertions above are clock-independent, but `created_at` is stamped by the controller
+    # from the real clock, and that is what the reports filter on.
+    period_start = datetime.now() - timedelta(days=1)
+    period_end = datetime.now() + timedelta(days=1)
+
     # 1. Compile shipment report
-    ship_report = rep_ctrl.shipment_report(at(1, 1), at(10, 1))
-    assert ship_report.totals["shipments_created"] >= 1
+    ship_report = rep_ctrl.shipment_report(period_start, period_end)
+    assert ship_report.totals["total_shipments"] >= 1
+    assert ship_report.totals["delivered"] >= 1
 
-    # 2. Compile financial report
-    fin_report = rep_ctrl.financial_report(at(1, 1), at(10, 1))
+    # 2. Compile financial report -- the money raised in scenario 1 and settled in scenario 3
+    # must both appear, which is what proves the four areas share one persisted state.
+    fin_report = rep_ctrl.financial_report(period_start, period_end)
     assert fin_report.totals["total_billed_vnd"] >= 1_750_000.0
+    assert fin_report.totals["total_received_vnd"] >= 1_750_000.0
 
-    # 3. Check dashboard summary
+    # 3. Check the dashboard summary. `dashboard_summary` returns a plain dict, not a Report --
+    # the tiles are a projection with no period, so it has no rows or totals to carry.
     dash = rep_ctrl.dashboard_summary(branch_id="BRN-0001")
-    assert dash.open_orders == 0
-    assert dash.active_shipments == 0
+    assert dash["active_shipments"] == 0, "the shipment was delivered, so none remain active"
+    assert dash["pending_approvals"] == 0

@@ -15,7 +15,6 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 
 from smartfm.core.errors import ConflictError, ValidationError
-from smartfm.core.validation import Validator
 from smartfm.domain.entities import Driver, Shipment, Vehicle, VehicleAssignment
 from smartfm.domain.enums import AssignmentStatus, OrderStatus, ShipmentStatus
 from smartfm.domain.value_objects import Schedule, TrackingUpdate
@@ -43,16 +42,12 @@ class AssignmentController:
         """
         order = self._system.orders.get_or_raise(order_id)
         return self._system.vehicles.find(
-            lambda v: v.branch_id == branch_id
-            and v.is_available
-            and v.can_carry(order.cargo)
+            lambda v: v.branch_id == branch_id and v.is_available and v.can_carry(order.cargo)
         )
 
     def find_available_drivers(self, branch_id: str) -> list[Driver]:
         """Return the branch's available drivers."""
-        return self._system.drivers.find(
-            lambda d: d.branch_id == branch_id and d.is_available
-        )
+        return self._system.drivers.find(lambda d: d.branch_id == branch_id and d.is_available)
 
     def create_assignment(
         self,
@@ -86,7 +81,8 @@ class AssignmentController:
 
         if not vehicle.can_carry(order.cargo):
             raise ValidationError(
-                f"Vehicle {vehicle.registration_number} cannot carry the cargo of order {order_id}.",
+                f"Vehicle {vehicle.registration_number} cannot carry the cargo of "
+                f"order {order_id}.",
                 "vehicle_id",
             )
 

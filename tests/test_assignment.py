@@ -8,10 +8,22 @@ from __future__ import annotations
 
 import pytest
 
-from smartfm.core.errors import AuthorizationError, ConflictError, NotFoundError, ValidationError
-from smartfm.domain.enums import AssignmentStatus, OrderStatus, Role, ShipmentStatus, VehicleStatus, DriverStatus
+from smartfm.core.errors import AuthorizationError, ConflictError
+from smartfm.domain.enums import (
+    AssignmentStatus,
+    DriverStatus,
+    OrderStatus,
+    ShipmentStatus,
+    VehicleStatus,
+)
 from smartfm.domain.value_objects import Schedule
-from tests.conftest import at, make_address, make_cargo, make_driver, make_user, make_vehicle, make_vehicle_type
+from tests.conftest import at, make_address, make_cargo
+
+# Seeded accounts these tests depend on. Named rather than inlined because the roles -- not the
+# ids -- are what the assertions are about, and an inlined id silently changes meaning if the seed
+# is renumbered (which is exactly how these tests first went wrong).
+MANAGER_ID = "USR-0004"  # hcm.manager, Branch Manager -- may decide assignments
+STAFF_ID = "USR-0002"  # hcm.staff, Branch Staff -- may not
 
 
 @pytest.fixture
@@ -53,7 +65,7 @@ class TestCreateAssignment:
             pickup_address=make_address(),
             delivery_address=make_address(),
             handled_by_user_id="USR-0001",
-            quotation_id="QUO-0001"
+            quotation_id="QUO-0001",
         )
         system.order_controller.confirm_order(order.id)
 
@@ -111,7 +123,7 @@ class TestApproveAssignment:
             pickup_address=make_address(),
             delivery_address=make_address(),
             handled_by_user_id="USR-0001",
-            quotation_id="QUO-0001"
+            quotation_id="QUO-0001",
         )
         system.order_controller.confirm_order(order.id)
 
@@ -124,7 +136,7 @@ class TestApproveAssignment:
         schedule = Schedule(pickup_at=at(2, 8), delivery_at=at(2, 18))
         shipment = assignment_ctrl.approve_assignment(
             assignment_id=asg.id,
-            approver_user_id="USR-0002",  # seeded branch manager
+            approver_user_id=MANAGER_ID,
             schedule=schedule,
         )
 
@@ -141,7 +153,7 @@ class TestApproveAssignment:
             pickup_address=make_address(),
             delivery_address=make_address(),
             handled_by_user_id="USR-0001",
-            quotation_id="QUO-0001"
+            quotation_id="QUO-0001",
         )
         system.order_controller.confirm_order(order.id)
         vehicle = system.vehicles.find(lambda v: v.branch_id == "BRN-0001" and v.is_available)[0]
@@ -152,7 +164,7 @@ class TestApproveAssignment:
         with pytest.raises(AuthorizationError):
             assignment_ctrl.approve_assignment(
                 assignment_id=asg.id,
-                approver_user_id="USR-0001",  # seeded branch staff, not manager
+                approver_user_id=STAFF_ID,
                 schedule=schedule,
             )
 
@@ -166,7 +178,7 @@ class TestRejectAssignment:
             pickup_address=make_address(),
             delivery_address=make_address(),
             handled_by_user_id="USR-0001",
-            quotation_id="QUO-0001"
+            quotation_id="QUO-0001",
         )
         system.order_controller.confirm_order(order.id)
         vehicle = system.vehicles.find(lambda v: v.branch_id == "BRN-0001" and v.is_available)[0]
@@ -177,7 +189,7 @@ class TestRejectAssignment:
         assert system.vehicles.get(vehicle.id).status is VehicleStatus.ASSIGNED
         assert system.drivers.get(driver.id).status is DriverStatus.ASSIGNED
 
-        assignment_ctrl.reject_assignment(asg.id, "USR-0002", "Driver on vacation")
+        assignment_ctrl.reject_assignment(asg.id, MANAGER_ID, "Driver on vacation")
 
         # Rejected status: released
         assert system.assignments.get(asg.id).status is AssignmentStatus.REJECTED
@@ -195,13 +207,15 @@ class TestRecordTrackingUpdate:
             pickup_address=make_address(),
             delivery_address=make_address(),
             handled_by_user_id="USR-0001",
-            quotation_id="QUO-0001"
+            quotation_id="QUO-0001",
         )
         system.order_controller.confirm_order(order.id)
         vehicle = system.vehicles.find(lambda v: v.branch_id == "BRN-0001" and v.is_available)[0]
         driver = system.drivers.find(lambda d: d.branch_id == "BRN-0001" and d.is_available)[0]
         asg = assignment_ctrl.create_assignment(order.id, vehicle.id, driver.id, "USR-0001")
-        shipment = assignment_ctrl.approve_assignment(asg.id, "USR-0002", Schedule(at(2, 8), at(2, 18)))
+        shipment = assignment_ctrl.approve_assignment(
+            asg.id, MANAGER_ID, Schedule(at(2, 8), at(2, 18))
+        )
 
         # Update to PICKED_UP
         assignment_ctrl.record_tracking_update(shipment.id, ShipmentStatus.PICKED_UP, "HCM Depot")
@@ -213,7 +227,9 @@ class TestRecordTrackingUpdate:
         assert system.orders.get(order.id).status is OrderStatus.IN_TRANSIT
 
         # Update to DELIVERED
-        assignment_ctrl.record_tracking_update(shipment.id, ShipmentStatus.DELIVERED, "Customer Warehouse")
+        assignment_ctrl.record_tracking_update(
+            shipment.id, ShipmentStatus.DELIVERED, "Customer Warehouse"
+        )
         assert system.shipments.get(shipment.id).status is ShipmentStatus.DELIVERED
         assert system.orders.get(order.id).status is OrderStatus.DELIVERED
 
@@ -229,10 +245,7 @@ class TestAssignmentRoutes:
         assert b"Vehicle &amp; Driver Assignment" in response.data
 
     def test_assign_form_renders(self, signed_in_client):
-        # We need a confirmed order for the test. Let's find ORD-0001 in seed data, but wait -- is it confirmed?
-        # Let's check seed data. In PROJECT_STATUS: "3 orders, 3 invoices...". Let's use ORD-0001.
-        # Actually, in the seeded dataset, ORD-0001 might not be confirmed. But let's check.
-        # Let's request the page.
+        # ORD-0001 is seeded CONFIRMED, which is the precondition the assign screen requires.
         response = signed_in_client.get("/assignments/ORD-0001/assign")
         assert response.status_code == 200
         assert b"Assign Resources" in response.data

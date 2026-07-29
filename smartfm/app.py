@@ -70,10 +70,12 @@ def _register_blueprints(app: Flask) -> None:
 
     # --- BA1 Order (T21, Member B) -------------------------------------------------
     from smartfm.api import order_routes
+
     app.register_blueprint(order_routes.blueprint, url_prefix="/orders")
 
     # --- BA2 Assignment (T23, Member B) --------------------------------------------
     from smartfm.api import assignment_routes
+
     app.register_blueprint(assignment_routes.blueprint, url_prefix="/assignments")
 
     # --- BA3 Payment (T25, Member A) -----------------------------------------------
@@ -82,8 +84,9 @@ def _register_blueprints(app: Flask) -> None:
     app.register_blueprint(payment_routes.blueprint, url_prefix="/payments")
 
     # --- BA4 Reporting (T27, Member C) ---------------------------------------------
-    # from smartfm.api import reporting_routes
-    # app.register_blueprint(reporting_routes.blueprint, url_prefix="/reports")
+    from smartfm.api import reporting_routes
+
+    app.register_blueprint(reporting_routes.blueprint, url_prefix="/reports")
 
 
 def _register_error_handlers(app: Flask) -> None:

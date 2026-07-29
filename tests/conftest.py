@@ -68,6 +68,18 @@ def signed_in_client(app):
     return test_client
 
 
+@pytest.fixture
+def manager_client(app):
+    """A test client signed in as the Ho Chi Minh City branch manager.
+
+    Distinct from `signed_in_client` because approval and reporting are role-gated: a test that
+    needs authority must not silently borrow the staff session and pass for the wrong reason.
+    """
+    test_client = app.test_client()
+    test_client.post("/login", data={"username": "hcm.manager", "password": "manager123"})
+    return test_client
+
+
 # --- Object builders -------------------------------------------------------------
 # Named helpers rather than fixtures so a test can build several variants in one case.
 

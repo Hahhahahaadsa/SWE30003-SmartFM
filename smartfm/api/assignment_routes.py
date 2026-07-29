@@ -8,9 +8,9 @@ from __future__ import annotations
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 
 from smartfm.core.errors import DomainError
-from smartfm.core.session import login_required, current_user
+from smartfm.core.session import current_user, login_required
 from smartfm.core.validation import Validator
-from smartfm.domain.enums import AssignmentStatus, Role, ShipmentStatus
+from smartfm.domain.enums import ShipmentStatus
 from smartfm.domain.value_objects import Schedule
 from smartfm.services.smartfm_system import SmartFMSystem
 

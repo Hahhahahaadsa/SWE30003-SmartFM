@@ -24,16 +24,17 @@
       <nav aria-label="Main navigation">
         <ul class="nav">
           <li><a href="{{ url_for('main.home') }}">Dashboard</a></li>
-          <li><a href="{{ url_for('payment.list_invoices') }}">Payments</a></li>
-          {# --- AREA NAVIGATION: APPEND ONLY, fixed order ------------------------------
-               Uncomment your area's line as part of your area's PR, keeping this order:
-               Orders, Assignments, Payments, Reports. Jinja comments do NOT nest, so do not add
-               a nested comment inside this block -- it would close it early and expose the
-               remaining lines as live template code. #}
+          {# --- AREA NAVIGATION: all four areas registered (T30). Order follows the workflow
+               a user actually walks -- order, assign, pay, report -- not the build order.
+               Jinja comments do NOT nest: never add a nested comment inside this block, it
+               would close early and expose the remaining lines as live template code. #}
           <li><a href="{{ url_for('order.list_orders') }}">Orders</a></li>
           <li><a href="{{ url_for('assignment.queue') }}">Assignments</a></li>
-          {#     BA4 Reporting (C):  <li><a href="{{ url_for('reporting.index') }}">Reports</a></li>
-               --- END AREA NAVIGATION ------------------------------------------------ #}
+          <li><a href="{{ url_for('payment.list_invoices') }}">Payments</a></li>
+          {% if current_user.can_view_reports %}
+            <li><a href="{{ url_for('reporting.index') }}">Reports</a></li>
+          {% endif %}
+          {# --- END AREA NAVIGATION ------------------------------------------------ #}
         </ul>
       </nav>
 

@@ -353,6 +353,64 @@ genuine consequence of implementation, which is precisely the kind of change Par
 
 ---
 
+## DD-15b — Reporting authority is enforced at the route only, not on an entity
+
+**Raised during T30 integration.** Status: `DECIDED`. Part I heading: responsibilities.
+
+**Context.** `VehicleAssignment.approve` enforces the approver's role on the entity *as well as* at
+the route, on the argument that the entity owns its invariant (DD-09). BA4 reporting is also
+role-restricted — `Role.can_view_reports` excludes branch staff — so consistency would suggest the
+same double guard.
+
+**Alternatives.**
+1. *Duplicate the check inside `ReportingController`.* Symmetrical with BA2, but there is no
+   entity to put it on: a report is constructed, not transitioned, so the check would land on the
+   controller and force every report method to take a `UserAccount` it otherwise does not need.
+2. *Guard at the route boundary only,* with `@roles_required`.
+
+**Decision.** Alternative 2.
+
+**Justification.** The BA2 guard protects an *invariant*: an assignment must never reach `APPROVED`
+without an authorised decision, and that fact outlives any one request. A report has no state and
+no invariant — it is a projection of data the caller already supplied a period for. Adding a
+`UserAccount` parameter to three report methods to re-check something the router has established
+would couple the application layer to the session for no protection gained (Low Coupling), and
+would make every report unit test construct a user. The asymmetry with BA2 is intentional and is
+the interesting half of the answer.
+
+**Trade-off accepted.** A future non-HTTP caller (a scheduled export, say) could reach the
+reporting controller without a role check. Accepted because no such caller exists (YAGNI), and the
+`test_architecture.py` layering rules make one hard to add unnoticed.
+
+---
+
+## DD-17 — Report scope follows the role; dashboard scope follows the user
+
+**Raised during T30 integration.** Status: `DECIDED`. Part I heading: responsibilities.
+
+**Context.** `main.home` passes `branch_id=user.branch_id` for every role, so a head-office manager
+sees only their home branch's tiles. The reporting screen exempts `HEAD_OFFICE_MANAGER` and reports
+company-wide. The two now scope differently, which looks like an inconsistency.
+
+**Alternatives.**
+1. *Scope both to the user's branch.* Consistent, but makes the head-office role pointless — a
+   national manager who cannot see national figures.
+2. *Scope both company-wide for head office.* Consistent the other way, but the dashboard becomes a
+   national total on the screen a user lands on to see their own work.
+3. *Let each screen scope for its purpose.*
+
+**Decision.** Alternative 3, recorded rather than left implicit.
+
+**Justification.** The two screens answer different questions. The dashboard is a personal work
+queue, where "my branch" is the right default for everyone. A report is management information, and
+producing the national view is precisely what the head-office role exists for (A2 assumption A6).
+Forcing one rule on both would break one of them.
+
+**Trade-off accepted.** A reader comparing the two call sites sees an apparent inconsistency, which
+is why the divergence is commented at the call site and recorded here.
+
+---
+
 ## OPEN — carried into implementation
 
 | ID | Question | Blocked on | Owner |
