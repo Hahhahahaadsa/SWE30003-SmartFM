@@ -4,7 +4,7 @@ Object-oriented implementation of the SmartFM system for **ABC-Trans Logistics**
 SWE30003 Software Architectures and Design, Assignment 3 — Swinsoft Consulting.
 
 Built on the Assignment 2 high-level Responsibility-Driven Design. Every change and non-change to
-that design is recorded in [`docs/DECISIONS.md`](docs/DECISIONS.md).
+that design is recorded in the written report submitted alongside this repository.
 
 ---
 
@@ -17,10 +17,6 @@ that design is recorded in [`docs/DECISIONS.md`](docs/DECISIONS.md).
 | **M2 — Four business areas** | Done | BA1 Order, BA2 Assignment, BA3 Payment and BA4 Reporting are each implemented end to end — controller, routes and templates. |
 | **M3 — Integrated** | Done | All 6 blueprints registered and reachable from one navigation. 353 tests pass, including a cross-area scenario suite driven through the web layer. |
 | **M4 — Evidence captured** | In progress | Screenshots of the four scenarios. Worth 30 of 120 points. |
-
-> **Joining this project, or starting a new session?** Read
-> **[`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md)** first — it is the complete cold-start
-> briefing: what exists, the decisions already made, and the known traps.
 
 ---
 
@@ -122,7 +118,7 @@ may not open the **reports**; every other role may do both. Sign in as `hcm.staf
 
 Both refusals are enforced twice over: at the route, so the page is never offered or served, and —
 for approval — inside `VehicleAssignment.approve`, so the invariant holds for any caller. The two
-read the same `Role` properties, so they cannot disagree. See `docs/DECISIONS.md` DD-15b and DD-18.
+read the same `Role` properties, so they cannot disagree.
 
 ---
 
@@ -193,12 +189,6 @@ tests/
   test_scenarios.py       the four verification scenarios, at controller and web level
   test_architecture.py    enforces the layer rule below
   test_*.py               one suite per area or layer
-docs/
-  DECISIONS.md            design decision log — changes and non-changes vs Assignment 2
-  ARCHITECTURE.md         layer rules and architectural style
-  PROJECT_STATUS.md       cold-start briefing: state, decisions, known traps
-  NEXT_STEPS.md           task hand-off for Members B and C
-  diagrams/               PlantUML sources
 wsgi.py                   entry point
 smoke_check.py            boots the app and exercises sign-in, without pytest
 instance/data/            runtime data store (git-ignored, created on first boot)
@@ -217,17 +207,6 @@ dependency is what makes the JSON storage choice replaceable, and it is checked 
 `tests/test_architecture.py`.
 
 ---
-
-## Design documents
-
-- [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md) — **start here.** Complete project state:
-  what is done, what remains, decisions already made, known traps.
-- [`docs/DECISIONS.md`](docs/DECISIONS.md) — every design decision, with alternatives and rationale.
-  The source material for Part I of the report.
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — architectural style, components, connectors,
-  constraints. Feeds Area IV of the marksheet.
-- [`docs/NEXT_STEPS.md`](docs/NEXT_STEPS.md) — what Members B and C build next, with code examples.
-- [`docs/diagrams/`](docs/diagrams/) — PlantUML sources for the class and bootstrap diagrams.
 
 ## Team
 
