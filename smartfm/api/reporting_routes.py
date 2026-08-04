@@ -70,7 +70,7 @@ def index():
 
         try:
             period_start = Validator.iso_datetime(context["start_date"], "Start date")
-            period_end = Validator.iso_datetime(context["end_date"], "End date")
+            period_end = Validator.iso_period_end(context["end_date"], "End date")
 
             context["shipment_report"] = controller.shipment_report(
                 period_start, period_end, branch_id=branch_id

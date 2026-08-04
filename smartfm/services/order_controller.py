@@ -26,7 +26,7 @@ from typing import TYPE_CHECKING
 from smartfm.core.errors import ConflictError
 from smartfm.core.validation import Validator
 from smartfm.domain.entities import Customer, Invoice, Order, Quotation
-from smartfm.domain.enums import OrderStatus
+from smartfm.domain.enums import AssignmentStatus, OrderStatus
 from smartfm.domain.value_objects import Address, Cargo
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
@@ -219,15 +219,32 @@ class OrderController:
         return sorted(orders, key=lambda o: o.created_at, reverse=True)
 
     def list_confirmed_unassigned(self, branch_id: str | None = None) -> list[Order]:
-        """Return confirmed orders with no approved assignment yet.
+        """Return confirmed orders that no live assignment has claimed.
 
-        The hand-off point to BA2: this is the work queue the assignment screen presents. Read
-        through repositories rather than by calling `AssignmentController`, which is what keeps the
-        two areas independently deployable (IMPLEMENTATION_PLAN Sec.3).
+        The hand-off point to BA2: this is the work queue the assignment screen presents. An order
+        is excluded once an assignment for it is pending approval or approved; a rejected
+        assignment releases its order back into the queue, which is the counterpart of the
+        release-on-rejection rule for vehicles and drivers.
+
+        Read through repositories rather than by calling `AssignmentController`, which is what keeps
+        the two areas independently deployable (IMPLEMENTATION_PLAN Sec.3).
         """
         orders = self._system.orders.find(lambda o: o.status == OrderStatus.CONFIRMED)
         if branch_id:
             orders = [o for o in orders if o.branch_id == branch_id]
+
+        # An order whose assignment is still awaiting approval is confirmed but already spoken
+        # for. Filtering on order status alone would leave it in this queue while it also sits in
+        # the approval queue, and a second assignment could then be proposed against it with a
+        # different vehicle. Read the assignment store directly rather than calling
+        # `AssignmentController`: that is what keeps the two areas independent (CN4).
+        spoken_for = {
+            assignment.order_id
+            for assignment in self._system.assignments.find(
+                lambda a: a.status in (AssignmentStatus.PENDING_APPROVAL, AssignmentStatus.APPROVED)
+            )
+        }
+        orders = [o for o in orders if o.id not in spoken_for]
         return sorted(orders, key=lambda o: o.created_at, reverse=True)
 
     def _now(self) -> datetime:

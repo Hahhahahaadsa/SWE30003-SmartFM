@@ -21,3 +21,17 @@ htmlcov/
 .claude/settings.local.json
 .DS_Store
 Thumbs.db
+
+# Documents — course material and report deliverables.
+# These are large binaries and generated artefacts that do not belong in version
+# control; the repository documents itself through README.md, which is re-included
+# below. Note that .gitignore only affects untracked files: anything already
+# committed stays tracked until it is removed with `git rm --cached`.
+*.docx
+*.doc
+*.pdf
+*.md
+!README.md
+
+# Course material distributed with the unit
+Lecture Slide and Syllasbus/

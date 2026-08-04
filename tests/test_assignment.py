@@ -249,3 +249,56 @@ class TestAssignmentRoutes:
         response = signed_in_client.get("/assignments/ORD-0001/assign")
         assert response.status_code == 200
         assert b"Assign Resources" in response.data
+
+
+class TestAssignmentQueueExcludesClaimedOrders:
+    """Regression: an order awaiting approval must leave the unassigned queue.
+
+    Filtering on order status alone left a confirmed order in this queue while its assignment was
+    also sitting in the approval queue, so a second assignment could be proposed against it with a
+    different vehicle. Order status only advances on approval, so the queue has to consult the
+    assignment store -- which it does by reading the repository, never by calling
+    `AssignmentController` (CN4).
+    """
+
+    def _confirmed_order(self, system):
+        order = system.order_controller.place_order(
+            customer_id="CUS-0001",
+            branch_id="BRN-0001",
+            cargo=make_cargo(weight_kg=500.0),
+            pickup_address=make_address(),
+            delivery_address=make_address(),
+            handled_by_user_id="USR-0001",
+            quotation_id="QUO-0001",
+        )
+        system.order_controller.confirm_order(order.id)
+        return order
+
+    def _propose(self, assignment_ctrl, system, order):
+        vehicle = assignment_ctrl.find_available_vehicles("BRN-0001", order.id)[0]
+        driver = assignment_ctrl.find_available_drivers("BRN-0001")[0]
+        return assignment_ctrl.create_assignment(
+            order_id=order.id,
+            vehicle_id=vehicle.id,
+            driver_id=driver.id,
+            requested_by_user_id="USR-0001",
+        )
+
+    def test_order_is_queued_until_an_assignment_is_proposed(self, assignment_ctrl, system):
+        order = self._confirmed_order(system)
+        queued = system.order_controller.list_confirmed_unassigned("BRN-0001")
+        assert order.id in {o.id for o in queued}
+
+        self._propose(assignment_ctrl, system, order)
+
+        queued = system.order_controller.list_confirmed_unassigned("BRN-0001")
+        assert order.id not in {o.id for o in queued}
+
+    def test_rejection_returns_the_order_to_the_queue(self, assignment_ctrl, system):
+        order = self._confirmed_order(system)
+        asg = self._propose(assignment_ctrl, system, order)
+
+        assignment_ctrl.reject_assignment(asg.id, "USR-0003", "Vehicle needed elsewhere")
+
+        queued = system.order_controller.list_confirmed_unassigned("BRN-0001")
+        assert order.id in {o.id for o in queued}

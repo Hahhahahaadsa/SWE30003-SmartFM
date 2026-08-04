@@ -15,7 +15,7 @@ the rules here keeps messages consistent across all four business areas (DRY).
 from __future__ import annotations
 
 import re
-from datetime import date, datetime
+from datetime import date, datetime, time
 from enum import Enum
 from typing import TypeVar
 
@@ -147,6 +147,26 @@ class Validator:
             raise ValidationError(
                 f"{field} must be a date/time in YYYY-MM-DD or YYYY-MM-DDTHH:MM format.", field
             ) from None
+
+    @staticmethod
+    def iso_period_end(value: object, field: str) -> datetime:
+        """Return `value` parsed as the *inclusive end* of a reporting period.
+
+        An `<input type="date">` submits a bare date, and a user who picks one means the whole day,
+        not the instant it begins. `iso_datetime` widens such a value to midnight, which is the
+        first instant of the day rather than the last -- so a period ending "today" would exclude
+        everything that happened during today, and today-to-today would be an empty period that
+        `ReportingController` rejects outright.
+
+        The widening belongs here, at the presentation boundary, rather than in the controller: a
+        caller supplying an explicit timestamp means that timestamp, so the controller must go on
+        treating its bounds literally. This is the same division of labour as every other
+        conversion in this class.
+        """
+        moment = Validator.iso_datetime(value, field)
+        if moment.time() == time.min:
+            return moment.replace(hour=23, minute=59, second=59, microsecond=999999)
+        return moment
 
     @staticmethod
     def date_order(earlier: datetime, later: datetime, field: str, *, label: str) -> None:

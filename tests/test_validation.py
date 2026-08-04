@@ -126,3 +126,35 @@ class TestCodedEnumParse:
 
     def test_label_is_human_readable(self):
         assert OrderStatus.IN_TRANSIT.label == "In Transit"
+
+
+class TestReportingPeriodEnd:
+    """`Validator.iso_period_end` -- the inclusive end of a reporting period.
+
+    Regression: a bare date widened to midnight made a period ending "today" exclude everything
+    that happened during today, and made today-to-today an empty period.
+    """
+
+    def test_bare_date_widens_to_the_end_of_its_day(self):
+        from datetime import datetime
+
+        from smartfm.core.validation import Validator
+
+        assert Validator.iso_period_end("2026-08-03", "End date") == datetime(
+            2026, 8, 3, 23, 59, 59, 999999
+        )
+
+    def test_an_explicit_time_is_left_alone(self):
+        from datetime import datetime
+
+        from smartfm.core.validation import Validator
+
+        assert Validator.iso_period_end("2026-08-03T09:30", "End date") == datetime(
+            2026, 8, 3, 9, 30
+        )
+
+    def test_a_single_day_period_is_not_empty(self):
+        from smartfm.core.validation import Validator
+
+        start = Validator.iso_datetime("2026-08-03", "Start date")
+        assert Validator.iso_period_end("2026-08-03", "End date") > start

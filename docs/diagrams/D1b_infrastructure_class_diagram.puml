@@ -198,11 +198,21 @@ package "Core (cross-cutting)" {
     + message : str
     + field : str
   }
-  class ValidationError { + status_code = 400 }
-  class NotFoundError { + status_code = 404 }
-  class ConflictError { + status_code = 409 }
-  class AuthenticationError { + status_code = 401 }
-  class AuthorizationError { + status_code = 403 }
+  class ValidationError {
+    + status_code = 400
+  }
+  class NotFoundError {
+    + status_code = 404
+  }
+  class ConflictError {
+    + status_code = 409
+  }
+  class AuthenticationError {
+    + status_code = 401
+  }
+  class AuthorizationError {
+    + status_code = 403
+  }
 
   class IdGenerator {
     - _counters : dict<str, int>
